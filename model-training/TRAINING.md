@@ -23,7 +23,7 @@ Architecture-agnostic utilities live once in `model-training/`: [data.py](data.p
 
 The original three pipelines implement the joint training stage of the [project proposal](player-exp-pairwise-cnn-vae-pcgml-proposal.pdf). Their `_softmax` variants change the reconstruction output interpretation and loss as described in section 6. Six additional `_weighted` variants impose a larger tile loss for wrongly predicting ground or air at a cell with another true tile type. All twelve share the saved dataset and training conventions described below. Each has a shared encoder and decoder for the two playthroughs and a classifier that predicts whether the first playthrough is preferred to the second.
 
-The workflow reads explicit training rows from the selected folder's `hyperparameter-combinations.txt`, with a default budget of **100 epochs per listed combination**. Each data row specifies one complete run, and only the listed rows are trained. Every epoch records fitting and validation measurements, and each combination produces curves for losses, overall accuracy, and normalized tile Hamming distance. You choose a combination and epoch from those records. Each experiment starts with a fresh model and uses the same saved `train_set` and `validation_set` assignments. Supplying one or more pairs of checkpoint-range bounds enables model saving. Run `generate_levels.py` after training to reconstruct five fitting and five validation inputs and generate five new levels for every saved checkpoint.
+The workflow reads explicit training rows from the selected folder's `hyperparameter-combinations.txt`. Each data row specifies one complete run. The default is **100 epochs of joint training per combination**. Weighted softmax M0 and M2 also offer [150-epoch staged training](#staged-training-for-weighted-m0-and-m2). Every epoch records fitting and validation measurements, and each combination produces curves for losses, overall accuracy, and normalized tile Hamming distance. You choose a combination and epoch from those records. Each experiment starts with a fresh model and uses the same saved `train_set` and `validation_set` assignments. Supplying one or more pairs of checkpoint-range bounds enables model saving. Run `generate_levels.py` after training to reconstruct five fitting and five validation inputs and generate five new levels for every saved checkpoint.
 
 ## 1. Setup and commands
 
@@ -135,6 +135,33 @@ If your dataset is still the earlier 192-column export, rebuild and verify it **
 ```
 
 The default crop keeps the existing 232/58/73 train/validation/test comparison assignments and preference labels. Metrics and fingerprints from earlier 192-column runs describe a different input representation. Keep those artifacts with their saved configurations and use a new run directory for the cropped data.
+
+### Staged training for weighted M0 and M2
+
+Select the folder for your model and KL schedule.
+
+| Model | Linear KL warm-up | Fixed KL |
+|---|---|---|
+| M0 weighted softmax | [Linear pipeline](initial_model_architecture_softmax_weighted_staged_linear_kl/README.md) | [Fixed pipeline](initial_model_architecture_softmax_weighted_staged_fixed_kl/README.md) |
+| M2 weighted softmax | [Linear pipeline](model_arch_2_architecture_softmax_weighted_staged_linear_kl/README.md) | [Fixed pipeline](model_arch_2_architecture_softmax_weighted_staged_fixed_kl/README.md) |
+
+Run the chosen folder's `train.py`. The example below starts from the repository root.
+
+```bash
+cd model-training/initial_model_architecture_softmax_weighted_staged_linear_kl
+../../.venv/bin/python train.py --epochs 150 \
+  --checkpoint-start-epoch 75 150 --checkpoint-end-epoch 75 150
+```
+
+Each staged trainer defaults to 150 epochs per hyperparameter row and accepts `--epochs` of at least 2. The first half of the requested epoch budget, rounded down, trains the VAE on reconstruction and KL. The remaining epochs train the VAE and FC tail jointly and include the ranking loss. With the default budget, epoch 75 ends VAE-only training and epoch 76 starts joint training.
+
+The linear schedule uses the first third of the VAE-only epochs, rounded up, for warm-up. The effective KL weight starts at zero in epoch 1 and reaches the row's `lambda_kl` in the final warm-up epoch. If the warm-up lasts one epoch, the target starts in epoch 2. The weight stays at the target through joint training. The fixed schedule uses the row's `lambda_kl` from epoch 1.
+
+Each trainer reads the five-column hyperparameter file beside its `train.py` and uses the saved dataset split and inclusive checkpoint ranges. The example saves the final checkpoint of each phase for the 150-epoch budget. For a matched comparison, use the same hyperparameter rows and seed, then compare validation reconstruction and ranking metrics. The weighted total uses the active loss weights at each epoch.
+
+Run configurations record the training mode and the lengths of the VAE-only phase and KL warm-up. Epoch histories, metrics CSVs, and checkpoints record `training_phase`, `effective_lambda_kl`, and `effective_lambda_rank`. VAE-only epochs report reconstruction and KL metrics. Ranking fields are omitted from their JSON measurements and are blank in CSV. Saved-run rankings use the joint epochs.
+
+Default outputs go under `runs/<UTC-timestamp>/` inside the selected staged pipeline folder. Use `--output-dir` to choose a new or empty output directory.
 
 ## 2. Inputs and training/validation data access
 
@@ -286,11 +313,11 @@ Use a dot for decimals, such as `0.01`. The commented header documents the requi
 
 `--hyperparameters-file path/to/combinations.txt` selects another file for one invocation. The default file is resolved beside `train.py`, independently of the working directory. The source file path and the listed combinations, in file order, are saved in `run_config.json`; each combination's selected values are also saved in `config.json` and `experiments.json`. Editing the text file changes subsequent invocations.
 
-Each combination receives a freshly initialized model and Adam optimizer. Resetting the configured seed, 42 by default, before each experiment gives the same initial model weights and fitting-data order across combinations. Adam uses its PyTorch defaults apart from the specified learning rate. The combination keeps its own learning rate and loss weights throughout its epoch budget.
+Each combination receives a freshly initialized model and Adam optimizer. Resetting the configured seed, 42 by default, before each experiment gives the same initial model weights and fitting-data order across combinations. Adam uses its PyTorch defaults apart from the specified learning rate. The loss weights come from the combination's row and are applied according to the selected training mode.
 
 The saved `validation_set` is authoritative: fitting uses the selected `train_set` comparisons, and validation uses all saved validation comparisons across all experiments. Training does not split `train_set` a second time. The preprocessing default takes 20% of the original 290 training comparisons using whole groups and seed 42, giving **232 fitting comparisons and 58 validation comparisons**. Both input orders are then generated inside their assigned portion. `run_config.json` records `validation_source` as `validation_set` and sets its internal `validation_fraction` to `null` because no internal split was performed.
 
-Each combination fits on those 232 comparisons for its entire **100-epoch** default budget. The fixed validation portion supports comparison of epochs and experiments. After all experiments finish, you choose the combination and epoch using the recorded measurements and curves. Every combination completes the requested epoch budget independently.
+Each combination fits on those 232 comparisons for its entire epoch budget. The fixed validation portion supports comparison of epochs and experiments. After all experiments finish, you choose the combination and epoch using the recorded measurements and curves. Every combination completes the requested epoch budget independently.
 
 For legacy datasets without saved validation entries, training retains its internal split controlled by `--validation-fraction` (default `0.2`). It sorts and seeded-shuffles group IDs, then takes whole groups until reaching the target while retaining at least one fitting group. Indivisible groups can change the achieved fraction. If only one selected group is available in that legacy layout, validation measurements are recorded as `null`. In the saved layout, the training seed and sample cap do not change validation membership; change the preprocessing split to choose another validation set.
 
@@ -300,7 +327,7 @@ The main controls are available near the top of `train.py` and through the CLI.
 |---|---:|---|
 | `DEFAULT_HYPERPARAMETERS` / `--hyperparameters-file` | `hyperparameter-combinations.txt` beside `train.py` | One explicit row per training run: four values for base pipelines, five for weighted pipelines |
 | `NUM_TRAINING_SAMPLES` / `--num-training-samples` | `None` | Cap on original comparisons, preserving whole groups |
-| `EPOCHS` / `--epochs` | 100 | Full epoch budget for every combination in the selected file |
+| `EPOCHS` / `--epochs` | 100 joint, 150 in the staged pipelines | Full epoch budget for every combination in the selected file |
 | `CHECKPOINT_START_EPOCH` / `--checkpoint-start-epoch` | `None` | Optional inclusive start epochs; accept one value, several values, or repeated flags, paired with end epochs by position |
 | `CHECKPOINT_END_EPOCH` / `--checkpoint-end-epoch` | `None` | Optional inclusive end epochs; supply the same number of values as start epochs |
 | `--batch-size` | 16 | Ordered fitting examples per optimization batch |
