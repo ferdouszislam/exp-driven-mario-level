@@ -15,6 +15,8 @@ from pathlib import Path
 import re
 import sys
 
+from staged_training import STAGED_MODES
+
 
 HERE = Path(__file__).resolve().parent
 MIN_TRAIN_ACCURACY = Decimal("0.8")
@@ -29,6 +31,8 @@ METRIC_COLUMNS = tuple(f"{split}_{metric}" for metric in METRICS
                        for split in ("train", "validation"))
 SOFTMAX_METRICS = tuple("reconstruction_loss" if metric == "reconstruction_bce" else metric
                        for metric in METRICS)
+RANKING_COLUMNS = tuple(f"{split}_{metric}" for split in ("train", "validation")
+                        for metric in ("ranking_bce", "accuracy"))
 RANKINGS = {
     "validation_accuracy": ("top_validation_accuracy.csv", "Highest validation accuracy"),
     "accuracy_gap": ("smallest_accuracy_gap.csv", "Smallest absolute accuracy gap"),
@@ -122,14 +126,22 @@ def load_experiment(experiment_dir: Path) -> list[dict]:
                 if epoch < 1 or epoch in seen_epochs:
                     raise ValueError(f"{location}: invalid or duplicate epoch {epoch}.")
                 seen_epochs.add(epoch)
+                vae_only = (config.get("training_mode") in STAGED_MODES
+                            and row.get("training_phase") == "vae_only")
                 for column in saved_columns:
+                    if vae_only and column in RANKING_COLUMNS:
+                        if row[column] != "":
+                            raise ValueError(f"{location}: {column} must be blank during VAE-only training.")
+                        continue
                     value = decimal_value(row[column], f"{location}: {column}")
                     if column.endswith(("accuracy", "normalized_hamming_distance")) and not 0 <= value <= 1:
                         raise ValueError(f"{location}: {column} must be between 0 and 1.")
                 # These strings have the full precision stored by the training script.
-                with localcontext() as context:
-                    context.prec = 50
-                    gap = abs(Decimal(row["train_accuracy"]) - Decimal(row["validation_accuracy"]))
+                gap = None
+                if not vae_only:
+                    with localcontext() as context:
+                        context.prec = 50
+                        gap = abs(Decimal(row["train_accuracy"]) - Decimal(row["validation_accuracy"]))
                 record = {**metadata, "epoch": epoch, "accuracy_gap": gap,
                           **{column: row[column] for column in saved_columns}}
                 # Keep the additional reported train/validation metric when present.
@@ -146,7 +158,8 @@ def is_eligible(record: dict, min_train_accuracy: Decimal = MIN_TRAIN_ACCURACY,
                 min_train_kl_divergence: Decimal | None = None,
                 min_validation_kl_divergence: Decimal | None = None) -> bool:
     """Require saved metrics to be strictly above every enabled threshold."""
-    return (Decimal(str(record["train_accuracy"])) > min_train_accuracy
+    return (record["train_accuracy"] != ""
+            and Decimal(str(record["train_accuracy"])) > min_train_accuracy
             and Decimal(str(record["validation_accuracy"])) > min_validation_accuracy
             and (min_train_kl_divergence is None
                  or Decimal(str(record["train_kl_divergence"])) > min_train_kl_divergence)
