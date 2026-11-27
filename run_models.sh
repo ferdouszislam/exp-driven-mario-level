@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --account=def-drafiei_gpu
+#SBATCH --account=def-drafiei
 #SBATCH --gpus=h100:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
