@@ -16,6 +16,7 @@ from data import INPUT_SHAPE
 
 
 PREVIEW_COUNT = 5
+GENERATION_BATCH_SIZE = 32
 RENDERER_PATH = (Path(__file__).resolve().parents[1]
                  / "datasets/fun-study-dataset-analysis/encoding_to_level_image.py")
 SELECTION_POLICY = (
@@ -172,30 +173,16 @@ def save_checkpoint_reconstructions(model, data, samples: list[dict], output: Pa
 
 def save_generated_levels(model, channels: dict, output: Path, device: torch.device,
                           seed: int, checkpoint: str, epoch: int, *, latent_dim: int,
-                          categorical_tiles: bool = False, count: int = PREVIEW_COUNT) -> dict:
+                          categorical_tiles: bool = False, count: int = PREVIEW_COUNT,
+                          include_comparison: bool = True) -> dict:
     """Decode independent standard-normal latent vectors without encoding inputs."""
     if type(count) is not int or count < 1:
         raise ValueError("Generated level count must be a positive integer.")
     if type(latent_dim) is not int or latent_dim < 1:
         raise ValueError("Latent dimension must be a positive integer.")
 
-    from PIL import Image, ImageDraw, ImageFont
-
     generator = torch.Generator(device="cpu").manual_seed(seed)
     latent = torch.randn(count, latent_dim, generator=generator, dtype=torch.float32)
-    previous_training = model.training
-    try:
-        model.eval()
-        with torch.no_grad():
-            logits = model.decode(latent.to(device))
-        if logits.shape != (count, *INPUT_SHAPE):
-            raise ValueError(f"Expected generated logits with shape {(count, *INPUT_SHAPE)}, got {tuple(logits.shape)}.")
-        if not torch.isfinite(logits).all():
-            raise FloatingPointError("Non-finite VAE decoder logits in generated levels.")
-        encodings = _binary_encodings(logits, categorical_tiles)
-    finally:
-        model.train(previous_training)
-
     output = Path(output)
     output.mkdir(parents=True)
     channels_path = output / "channels.json"
@@ -212,34 +199,59 @@ def save_generated_levels(model, channels: dict, output: Path, device: torch.dev
         "latent_policy": "z ~ N(0, I); decoder-only generation without an input level",
         "decoding": _decoding_policy(categorical_tiles),
         "channels_metadata": "channels.json",
-        "comparison_image": "comparison.png",
+        "comparison_image": "comparison.png" if include_comparison else None,
         "samples": [],
     }
     render = _renderer()
     images = []
-    for index, encoding in enumerate(encodings, 1):
-        filenames = {
-            "generated_image": f"{index:02d}_generated.png",
-            "generated_encoding": f"{index:02d}_generated.npy",
-            "latent_vector": f"{index:02d}_latent.npy",
-        }
-        generated_image = render(encoding, channels_path=channels_path)
-        generated_image.save(output / filenames["generated_image"], format="PNG")
-        np.save(output / filenames["generated_encoding"], encoding, allow_pickle=False)
-        np.save(output / filenames["latent_vector"], latent[index - 1].numpy(), allow_pickle=False)
-        record["samples"].append({"sample_number": index, **filenames})
-        images.append(generated_image)
+    previous_training = model.training
+    try:
+        model.eval()
+        for start in range(0, count, GENERATION_BATCH_SIZE):
+            batch = latent[start:start + GENERATION_BATCH_SIZE]
+            with torch.no_grad():
+                logits = model.decode(batch.to(device))
+            expected_shape = (len(batch), *INPUT_SHAPE)
+            if logits.shape != expected_shape:
+                raise ValueError(
+                    f"Expected generated logits with shape {expected_shape}, got {tuple(logits.shape)}."
+                )
+            if not torch.isfinite(logits).all():
+                raise FloatingPointError("Non-finite VAE decoder logits in generated levels.")
+            encodings = _binary_encodings(logits, categorical_tiles)
+            for index, encoding in enumerate(encodings, start + 1):
+                filenames = {
+                    "generated_image": f"{index:02d}_generated.png",
+                    "generated_encoding": f"{index:02d}_generated.npy",
+                    "latent_vector": f"{index:02d}_latent.npy",
+                }
+                generated_image = render(encoding, channels_path=channels_path)
+                generated_image.save(output / filenames["generated_image"], format="PNG")
+                np.save(output / filenames["generated_encoding"], encoding, allow_pickle=False)
+                np.save(output / filenames["latent_vector"], latent[index - 1].numpy(), allow_pickle=False)
+                record["samples"].append({"sample_number": index, **filenames})
+                if include_comparison:
+                    images.append(generated_image)
+    finally:
+        model.train(previous_training)
+
+    if include_comparison:
+        _save_generated_comparison(images, output / record["comparison_image"], epoch)
+    (output / "samples.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return record
+
+
+def _save_generated_comparison(images, output: Path, epoch: int) -> None:
+    from PIL import Image, ImageDraw, ImageFont
 
     label_height = 36
     width, height = images[0].size
     row_height = height + label_height
-    sheet = Image.new("RGB", (width, row_height * count), "white")
+    sheet = Image.new("RGB", (width, row_height * len(images)), "white")
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default(size=24)
     for index, generated_image in enumerate(images):
         top = index * row_height
         draw.text((8, top + 4), f"{index + 1}. Generated level | epoch {epoch}", fill="black", font=font)
         sheet.paste(generated_image, (0, top + label_height))
-    sheet.save(output / record["comparison_image"], format="PNG")
-    (output / "samples.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    return record
+    sheet.save(output, format="PNG")

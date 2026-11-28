@@ -1,0 +1,16 @@
+{
+  "input_dir": "model-training/runs-staged-kl/initial_model_architecture_softmax_weighted_staged_fixed_kl_target/3e-4_1e-1_1e-4_1e-2_3/reconstructions/generated/epoch_085",
+  "epoch": "epoch_085",
+  "agent": "agents.robinBaumgarten.Agent",
+  "in_game_seconds": 60,
+  "mario_start_mode": "small",
+  "flat_columns_each_end": 8,
+  "overall": {
+    "levels": 5,
+    "wins": 4,
+    "losses": 1,
+    "timeouts": 0,
+    "playability": 0.8,
+    "playability_percent": 80.0
+  }
+}
