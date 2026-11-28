@@ -117,13 +117,15 @@ def write_results(output: Path, rows: list[dict], summary: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("epoch_dir", type=Path, help="One generated levels folder, such as generated/epoch_085")
-    parser.add_argument("--output-dir", type=Path, help="Override the default results directory")
+    parser.add_argument("--output-name",
+                        help="Folder name inside results/ (defaults to input folder name and path hash)")
     parser.add_argument("--dataset", type=Path, help="Path to the preprocessed training dataset")
     parser.add_argument("--training-run", type=Path, help="Run folder containing split.json for detached samples")
     args = parser.parse_args()
 
     try:
         epoch_dir = args.epoch_dir.resolve()
+        output = results_path(HERE, epoch_dir, args.output_name)
         samples = read_epoch_samples(epoch_dir)
         run_dir = args.training_run.resolve() if args.training_run is not None else find_training_run(epoch_dir)
         split_file = run_dir / "split.json" if run_dir is not None else None
@@ -142,7 +144,6 @@ def main() -> None:
                 "mean_min_normalized_hamming_distance": mean_distance,
             },
         }
-        output = results_path(HERE, epoch_dir, args.output_dir)
         write_results(output, rows, summary)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"Novelty evaluation failed: {error}\n")

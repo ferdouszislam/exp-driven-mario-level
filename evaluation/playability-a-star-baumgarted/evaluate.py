@@ -140,14 +140,15 @@ def write_results(output: Path, epoch_dir: Path, rows: list[dict], overall: dict
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("epoch_dir", type=Path, help="One generated epoch directory, such as generated/epoch_085")
-    parser.add_argument("--output-dir", type=Path, help="Override the default results directory")
+    parser.add_argument("--output-name",
+                        help="Folder name inside results/ (defaults to input folder name and path hash)")
     parser.add_argument("--java", help="Path to the Java 11+ executable")
     args = parser.parse_args()
 
     try:
         epoch_dir = args.epoch_dir.resolve()
+        output = results_path(HERE, epoch_dir, args.output_name)
         samples = read_epoch_samples(epoch_dir)
-        output = results_path(HERE, epoch_dir, args.output_dir)
         java_home = os.environ.get("JAVA_HOME")
         java_command = args.java or (str(Path(java_home) / "bin/java") if java_home else "java")
         java = shutil.which(java_command)

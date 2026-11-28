@@ -1,6 +1,7 @@
 """Find generated checkpoints and decode their saved terrain arrays."""
 
 from dataclasses import dataclass
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -85,13 +86,20 @@ def read_tile_grid(path: Path, channels_path: Path) -> np.ndarray:
     return tiles
 
 
-def results_path(script_dir: Path, input_dir: Path, output_dir: Path | None) -> Path:
-    """Mirror the input path so different checkpoint runs have distinct results."""
-    if output_dir is not None:
-        return output_dir.resolve()
-    root = input_dir.resolve()
-    if root.is_relative_to(REPO_ROOT):
-        relative = root.relative_to(REPO_ROOT)
-    else:
-        relative = Path("external", *root.parts[1:])
-    return script_dir.resolve() / "results" / relative
+def results_path(script_dir: Path, input_dir: Path, output_name: str | None = None) -> Path:
+    """Choose a single folder in the evaluator's results directory."""
+    if output_name is None:
+        root = input_dir.resolve()
+        reference = root.relative_to(REPO_ROOT) if root.is_relative_to(REPO_ROOT) else root
+        input_id = sha256(reference.as_posix().encode("utf-8")).hexdigest()[:12]
+        output_name = f"{root.name}-{input_id}"
+    elif (
+        output_name in ("", ".", "..")
+        or any(separator in output_name for separator in ("/", "\\", "\0"))
+    ):
+        raise ValueError("--output-name must be a single folder name inside results/")
+
+    destination = script_dir.resolve() / "results" / output_name
+    if destination.is_symlink():
+        raise ValueError(f"Cannot write results to a symbolic link: {destination}")
+    return destination

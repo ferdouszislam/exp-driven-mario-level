@@ -7,12 +7,14 @@ When present, `samples.json` identifies which arrays and codebook to use.
 ```bash
 .venv/bin/python evaluation/novelty-mean-min-norm-hamming/evaluate.py \
   path/to/generated/epoch_085 \
-  --output-dir evaluation/novelty-mean-min-norm-hamming/results/epoch_085
+  --output-name epoch_085
 ```
 
-Omit `--output-dir` to mirror the input's repository-relative path inside
-this evaluator's [results directory](results/). Relative argument paths resolve
-from your current working directory.
+`--output-name epoch_085` saves to `results/epoch_085/` under this evaluator.
+The argument takes a single folder name. By default, results go to
+`results/<input-folder-name>-<path-hash>/`. The 12-character hash comes from the
+resolved input path, using a project-relative path for folders inside the
+project.
 
 When the generated folder can be linked to a saved training run, the evaluator
 uses that run's fitting comparisons from `split.json`. Use
