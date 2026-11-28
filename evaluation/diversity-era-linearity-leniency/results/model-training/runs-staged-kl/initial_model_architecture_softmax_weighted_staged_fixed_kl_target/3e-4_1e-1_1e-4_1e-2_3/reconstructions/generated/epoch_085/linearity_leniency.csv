@@ -1,0 +1,6 @@
+epoch,sample,linearity_status,width_columns,terrain_columns,linearity,leniency,mushroom_blocks,enemy_tiles,flower_pipes,gap_columns
+epoch_085,01_generated.npy,defined,176,174,-0.39004306509381115,-13.0,0,11,2,2
+epoch_085,02_generated.npy,defined,176,176,-0.5744658740719988,-15.5,0,15,1,0
+epoch_085,03_generated.npy,defined,176,175,-0.5543014428886546,-23.0,1,23,1,1
+epoch_085,04_generated.npy,defined,176,176,-0.5459385067936687,-17.5,0,15,5,0
+epoch_085,05_generated.npy,defined,176,166,-0.9196696063093243,-17.0,1,3,7,23
