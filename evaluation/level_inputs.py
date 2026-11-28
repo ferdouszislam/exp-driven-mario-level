@@ -70,13 +70,18 @@ def _epoch_files(folder: Path) -> tuple[Path, list[Path]]:
 
 def read_tiles(sample: Sample) -> np.ndarray:
     """Decode tiles with the generating checkpoint's codebook."""
+    return read_tile_grid(sample.path, sample.channels_path)
+
+
+def read_tile_grid(path: Path, channels_path: Path) -> np.ndarray:
+    """Decode an evaluation input with its own tile codebook."""
     try:
-        encoding = np.load(sample.path, allow_pickle=False)
-        tiles, _ = decode_encoding(encoding, channels_path=sample.channels_path)
+        encoding = np.load(path, allow_pickle=False)
+        tiles, _ = decode_encoding(encoding, channels_path=channels_path)
     except (OSError, ValueError, KeyError, TypeError) as error:
-        raise ValueError(f"Cannot decode {sample.path}: {error}") from error
+        raise ValueError(f"Cannot decode {path}: {error}") from error
     if tiles.shape != (16, 176):
-        raise ValueError(f"Expected a 16×176 generated tile map in {sample.path}, got {tiles.shape}")
+        raise ValueError(f"Expected a 16×176 tile map in {path}, got {tiles.shape}")
     return tiles
 
 
