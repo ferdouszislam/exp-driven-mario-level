@@ -244,7 +244,7 @@ split. Add checkpoints already on the cluster directly to `CHECKPOINTS`.
 ### Configure and submit the evaluation job
 
 On the **cluster**, open `run_evaluations.sh`. Set `LEVEL_COUNT` to the number
-of generated levels per checkpoint. The default is 100. In `CHECKPOINTS`, put
+of generated levels per checkpoint. The default is 1,000. In `CHECKPOINTS`, put
 one quoted checkpoint path and one quoted output name per row. The two uploads
 to `checkpoints/` match these entries.
 
@@ -259,10 +259,18 @@ Use an absolute path on the cluster or a path relative to the cluster repository
 root. Give each checkpoint a distinct folder name. If you change a checkpoint's
 path or run a second job at the same time, use a fresh name for its results.
 
-The settings match `run_models.sh`. The script uses account `def-drafiei`,
-one H100 GPU, four CPU cores, and 16 GiB of memory. The one-hour time limit
-covers the full checkpoint list. Use the account and partition commands in
-[section 3](#3-configure-the-training-job) to check your cluster's settings.
+The script requests one full H100 under `def-drafiei`, with four CPU cores
+and 4 GiB of system memory. Its one-hour limit covers the full checkpoint list.
+Slurm selects the partition.
+[Rorqual job policy](https://ualberta-rcg.github.io/ragflow-wiki-data/en/clusters/rorqual/#site-specific-policies)
+
+For comparable accuracy and F1, use the same CUDA environment as the training
+run. The four selected checkpoints record PyTorch 2.14.1, reporting seed 43,
+and batch size 16. The evaluator reads the seed and batch size from each
+checkpoint. It samples the VAE's latent vectors during scoring, and CPU and
+CUDA can draw different samples from the same seed. The job log records the
+GPU model and the PyTorch, CUDA, and cuDNN versions for the evaluation run.
+[PyTorch reproducibility notes](https://docs.pytorch.org/docs/stable/notes/randomness.html)
 
 From the **cluster repository root**, create `logs/` and submit the job.
 
@@ -272,9 +280,17 @@ mkdir -p logs
 sbatch run_evaluations.sh
 ```
 
-To choose a different account, pass `--account=YOUR_GPU_ACCOUNT` to `sbatch`.
-Add `--partition=YOUR_GPU_PARTITION` if your cluster requires a partition.
-Pass `--time=HH:MM:SS` to change the time limit for a longer list. [Slurm submission options](https://slurm.schedmd.com/sbatch.html)
+Run `sbatch --test-only run_evaluations.sh` from the same directory to check
+the request and get an estimated start time. To choose a different GPU
+allocation, pass `--account=YOUR_GPU_ACCOUNT` to `sbatch`. Pass
+`--time=HH:MM:SS` to change the time limit for a longer list.
+[Slurm submission options](https://slurm.schedmd.com/sbatch.html)
+
+You can also request a smaller H100 instance with
+`sbatch --gpus=h100_2g.20gb:1 run_evaluations.sh`. Compare the new train and
+validation scores with the metrics saved in the checkpoint when using a
+different GPU configuration.
+[Rorqual GPU instances](https://ualberta-rcg.github.io/ragflow-wiki-data/en/clusters/rorqual/#gpu-instances)
 
 Replace `123456` with the submitted job ID. Check its status and follow output
 once it starts. The job exits on the first failed stage. Check for `COMPLETED`
