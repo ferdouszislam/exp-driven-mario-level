@@ -1,6 +1,7 @@
 """Find generated checkpoints and decode their saved terrain arrays."""
 
 from dataclasses import dataclass
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -70,23 +71,36 @@ def _epoch_files(folder: Path) -> tuple[Path, list[Path]]:
 
 def read_tiles(sample: Sample) -> np.ndarray:
     """Decode tiles with the generating checkpoint's codebook."""
+    return read_tile_grid(sample.path, sample.channels_path)
+
+
+def read_tile_grid(path: Path, channels_path: Path) -> np.ndarray:
+    """Decode an evaluation input with its own tile codebook."""
     try:
-        encoding = np.load(sample.path, allow_pickle=False)
-        tiles, _ = decode_encoding(encoding, channels_path=sample.channels_path)
+        encoding = np.load(path, allow_pickle=False)
+        tiles, _ = decode_encoding(encoding, channels_path=channels_path)
     except (OSError, ValueError, KeyError, TypeError) as error:
-        raise ValueError(f"Cannot decode {sample.path}: {error}") from error
+        raise ValueError(f"Cannot decode {path}: {error}") from error
     if tiles.shape != (16, 176):
-        raise ValueError(f"Expected a 16×176 generated tile map in {sample.path}, got {tiles.shape}")
+        raise ValueError(f"Expected a 16×176 tile map in {path}, got {tiles.shape}")
     return tiles
 
 
-def results_path(script_dir: Path, input_dir: Path, output_dir: Path | None) -> Path:
-    """Mirror the input path so different checkpoint runs have distinct results."""
-    if output_dir is not None:
-        return output_dir.resolve()
-    root = input_dir.resolve()
-    if root.is_relative_to(REPO_ROOT):
-        relative = root.relative_to(REPO_ROOT)
-    else:
-        relative = Path("external", *root.parts[1:])
-    return script_dir.resolve() / "results" / relative
+def results_path(script_dir: Path, input_path: Path, output_name: str | None = None) -> Path:
+    """Choose a single folder in the evaluator's results directory."""
+    if output_name is None:
+        path = input_path.resolve()
+        reference = path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path
+        input_id = sha256(reference.as_posix().encode("utf-8")).hexdigest()[:12]
+        name = path.stem if path.is_file() else path.name
+        output_name = f"{name}-{input_id}"
+    elif (
+        output_name in ("", ".", "..")
+        or any(separator in output_name for separator in ("/", "\\", "\0"))
+    ):
+        raise ValueError("--output-name must be a single folder name inside results/")
+
+    destination = script_dir.resolve() / "results" / output_name
+    if destination.is_symlink():
+        raise ValueError(f"Cannot write results to a symbolic link: {destination}")
+    return destination

@@ -137,7 +137,8 @@ def write_plot(path: Path, rows: list[dict], epoch: str, plot_range: list[float]
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("epoch_dir", type=Path, help="One generated epoch directory, such as generated/epoch_085")
-    parser.add_argument("--output-dir", type=Path, help="Override the evaluator's results directory")
+    parser.add_argument("--output-name",
+                        help="Folder name inside results/ (defaults to input folder name and path hash)")
     parser.add_argument("--plot-range", nargs=4, type=float,
                         metavar=("LINEARITY_MIN", "LINEARITY_MAX", "LENIENCY_MIN", "LENIENCY_MAX"),
                         help="Use common x and y limits and histogram bins across runs")
@@ -149,6 +150,7 @@ def main() -> None:
 
     try:
         epoch_dir = args.epoch_dir.resolve()
+        output_dir = results_path(SCRIPT_DIR, epoch_dir, args.output_name)
         samples = read_epoch_samples(epoch_dir)
         rows = []
         for sample in samples:
@@ -159,7 +161,6 @@ def main() -> None:
                 "linearity_status": "defined" if scores.linearity is not None else "insufficient_terrain",
                 **asdict(scores),
             })
-        output_dir = results_path(SCRIPT_DIR, epoch_dir, args.output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".era-", dir=output_dir) as staging:
             csv_path = Path(staging) / CSV_NAME

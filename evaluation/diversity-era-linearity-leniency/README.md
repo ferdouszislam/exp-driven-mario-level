@@ -12,10 +12,11 @@ decoder, and Matplotlib.
 Pass one epoch folder such as `generated/epoch_085`. It supplies the
 `channels.json` codebook and generated level arrays such as `01_generated.npy`.
 
-By default, this evaluator mirrors the repository-relative input path inside
-its [results](results/) directory.
-To choose a location, add `--output-dir path/to/output`. Relative paths are
-resolved from your current working directory.
+Add `--output-name epoch_085` to save to `results/epoch_085/` under this
+evaluator. The argument takes a single folder name. By default, results go to
+`results/<input-folder-name>-<path-hash>/`. The 12-character hash comes from the
+resolved input path, using a project-relative path for folders inside the
+project.
 
 - **`linearity_leniency.csv`** has one row per sample. It includes the epoch folder,
   the sample path relative to the input directory, both scores, and the component
