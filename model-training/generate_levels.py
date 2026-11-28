@@ -20,7 +20,7 @@ import torch
 
 from data import load_training_data
 from reconstruction_previews import (
-    save_checkpoint_reconstructions, save_generated_levels,
+    PREVIEW_COUNT, save_checkpoint_reconstructions, save_generated_levels,
     select_preview_levels,
 )
 
@@ -71,6 +71,37 @@ def restore_model(checkpoint: dict, device: torch.device):
     model = module.PairwiseCNNVAE()
     model.load_state_dict(checkpoint["model_state_dict"], strict=True)
     return model.to(device).eval()
+
+
+def resolve_device(requested: str) -> torch.device:
+    if requested == "auto":
+        requested = "cuda" if torch.cuda.is_available() else (
+            "mps" if torch.backends.mps.is_available() else "cpu")
+    if requested == "cuda" and not torch.cuda.is_available():
+        raise ValueError("CUDA was requested but is unavailable")
+    if requested == "mps" and not torch.backends.mps.is_available():
+        raise ValueError("MPS was requested but is unavailable")
+    return torch.device(requested)
+
+
+def uses_categorical_tiles(metadata: dict) -> bool:
+    return (metadata.get("tile_output_activation") == "softmax"
+            or "softmax" in metadata["architecture_version"])
+
+
+def save_checkpoint_samples(model, checkpoint: dict, output: Path, device: torch.device,
+                            checkpoint_reference: str, *, seed: int | None = None,
+                            count: int = PREVIEW_COUNT, include_comparison: bool = True) -> dict:
+    """Sample the saved VAE prior using the checkpoint's seed and channel metadata."""
+    config = checkpoint["config"]
+    metadata = config["architecture"]
+    generation_seed = ((config["seed"] if seed is None else seed) + 3) % (2**32)
+    return save_generated_levels(
+        model, checkpoint["channels"], output, device, generation_seed,
+        checkpoint_reference, checkpoint["epoch"], latent_dim=metadata["latent_dim"],
+        categorical_tiles=uses_categorical_tiles(metadata), count=count,
+        include_comparison=include_comparison,
+    )
 
 
 @lru_cache(maxsize=1)
@@ -162,10 +193,8 @@ def process_checkpoint(path: Path, device: torch.device,
     config = checkpoint["config"]
     selection_seed = config["seed"] if seed is None else seed
     posterior_seed = (selection_seed + 2) % (2**32)
-    generation_seed = (selection_seed + 3) % (2**32)
     metadata = config["architecture"]
-    categorical = (metadata.get("tile_output_activation") == "softmax"
-                   or "softmax" in metadata["architecture_version"])
+    categorical = uses_categorical_tiles(metadata)
     combination = path.parent.parent
     output = Path(output_dir).resolve() if output_dir is not None else combination / "reconstructions"
     checkpoint_relative = path.relative_to(combination).as_posix()
@@ -196,10 +225,8 @@ def process_checkpoint(path: Path, device: torch.device,
                                      if manifest["comparison_image"] is not None else None),
                 "samples_file": f"{split}/{path.stem}/samples.json",
             }
-        manifest = save_generated_levels(
-            model, data.channels, staging / "generated", device, generation_seed,
-            checkpoint_relative, epoch, latent_dim=metadata["latent_dim"],
-            categorical_tiles=categorical,
+        manifest = save_checkpoint_samples(
+            model, checkpoint, staging / "generated", device, checkpoint_relative, seed=seed,
         )
         record["generated"] = {"sample_count": manifest["sample_count"],
                                "comparison_image": f"generated/{path.stem}/comparison.png",
@@ -236,15 +263,7 @@ def main(argv=None) -> None:
     checkpoints = discover_checkpoints(root, checkpoints_only=args.checkpoints_dir is not None)
     if not checkpoints:
         raise ValueError(f"No saved .pt checkpoints found under {root}")
-    requested = args.device
-    if requested == "auto":
-        requested = "cuda" if torch.cuda.is_available() else (
-            "mps" if torch.backends.mps.is_available() else "cpu")
-    if requested == "cuda" and not torch.cuda.is_available():
-        raise ValueError("CUDA was requested but is unavailable")
-    if requested == "mps" and not torch.backends.mps.is_available():
-        raise ValueError("MPS was requested but is unavailable")
-    device = torch.device(requested)
+    device = resolve_device(args.device)
     torch.set_num_threads(args.cpu_threads)
     failures = []
     print(f"Found {len(checkpoints)} checkpoints; device={device}", flush=True)
