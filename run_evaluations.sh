@@ -13,8 +13,10 @@ LEVEL_COUNT=1000
 # Each row is a checkpoint path followed by its folder name under results/.
 # Relative paths start at the repository root.
 CHECKPOINTS=(
-    "checkpoints/m0_epoch_085.pt" "m0-fixed-epoch-085"
-    "checkpoints/m2_epoch_085.pt" "m2-fixed-epoch-085"
+    "selected-models/m0_softmax_wpenalty_e92.pt" "m0_softmax_wpenalty_e92"
+    "selected-models/m0_softmax_wpenalty_staged_fixed_kl_e88.pt" "m0_softmax_wpenalty_staged_fixed_kl_e88"
+    "selected-models/m2_softmax_wpenalty_e37.pt" "m2_softmax_wpenalty_e37"
+    "selected-models/m2_softmax_wpenalty_staged_linear_kl_e124.pt" "m2_softmax_wpenalty_staged_linear_kl_e124"
 )
 
 level_evaluators=(
