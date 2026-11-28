@@ -86,13 +86,14 @@ def read_tile_grid(path: Path, channels_path: Path) -> np.ndarray:
     return tiles
 
 
-def results_path(script_dir: Path, input_dir: Path, output_name: str | None = None) -> Path:
+def results_path(script_dir: Path, input_path: Path, output_name: str | None = None) -> Path:
     """Choose a single folder in the evaluator's results directory."""
     if output_name is None:
-        root = input_dir.resolve()
-        reference = root.relative_to(REPO_ROOT) if root.is_relative_to(REPO_ROOT) else root
+        path = input_path.resolve()
+        reference = path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path
         input_id = sha256(reference.as_posix().encode("utf-8")).hexdigest()[:12]
-        output_name = f"{root.name}-{input_id}"
+        name = path.stem if path.is_file() else path.name
+        output_name = f"{name}-{input_id}"
     elif (
         output_name in ("", ".", "..")
         or any(separator in output_name for separator in ("/", "\\", "\0"))

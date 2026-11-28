@@ -34,6 +34,7 @@ exp-driven-mario-level/
 │   ├── generate_levels.py                 # Reconstruct and generate from checkpoints
 │   ├── reconstruction_previews.py          # Shared preview helpers
 │   └── tests/                             # Model and pipeline checks
+├── evaluation/                            # Checkpoint and generated level metrics
 ├── logs/                                  # Slurm job logs
 ├── run_models.sh                          # Cluster-specific Slurm launcher for all 12 models
 ├── requirements.txt                       # Shared Python dependencies
@@ -55,4 +56,5 @@ Training outputs normally appear in each model folder's `runs/`, with analysis r
 | Set up the environment and choose a model | [Training guide and architecture index](model-training/TRAINING.md) |
 | Compare completed experiments | [Saved-run analysis](model-training/ANALYZE_RUNS.md) |
 | Reconstruct inputs or generate new levels | [Reconstruction and generation](model-training/RECONSTRUCTION_AND_GENERATION.md) |
+| Score a checkpoint on all three splits | [Fun preference accuracy and F1](evaluation/accuracy-f1/README.md) |
 | Read the research plan | [Project proposal](model-training/player-exp-pairwise-cnn-vae-pcgml-proposal.pdf) |

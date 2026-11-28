@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 import hashlib
 import io
@@ -31,18 +32,18 @@ class TrainingData:
     validation_entries: list[dict] = field(default_factory=list)
 
 
-def _training_path(root: Path, relative_path: str, split: str = "train_set") -> Path:
-    """Reject paths that could resolve outside their training/validation split."""
+def _split_path(root: Path, relative_path: str, split: str) -> Path:
+    """Reject paths that could resolve outside their assigned split."""
     if not isinstance(relative_path, str):
-        raise ValueError("A training file path must be a string")
+        raise ValueError("A comparison file path must be a string")
     relative = PurePosixPath(relative_path)
-    if split not in ("train_set", "validation_set"):
-        raise ValueError(f"Unsupported training split: {split!r}")
+    if split not in ("train_set", "validation_set", "test_set"):
+        raise ValueError(f"Unsupported split: {split!r}")
     if relative.is_absolute() or ".." in relative.parts or not relative.parts or relative.parts[0] != split:
         raise ValueError(f"Not a {split} path: {relative_path!r}")
     target = root.joinpath(*relative.parts)
     if not target.resolve().is_relative_to(root / split):
-        raise ValueError(f"Training path resolves outside {split}: {relative_path}")
+        raise ValueError(f"Comparison path resolves outside {split}: {relative_path}")
     return target
 
 
@@ -73,6 +74,63 @@ def _check_channels(channels: dict) -> None:
         )
 
 
+def _manifest_entries(root: Path) -> list[dict]:
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != 2:
+        raise ValueError("Expected manifest schema_version 2 with explicit split assignments")
+    return manifest["instances"]
+
+
+def _check_split_directory(root: Path, split: str, entries: list[dict]) -> None:
+    split_root = root / split
+    if not split_root.is_dir() or split_root.resolve() != split_root:
+        raise ValueError(f"Expected an ordinary {split} directory inside {root}")
+    actual_ids = {directory.name for directory in split_root.iterdir() if directory.is_dir()}
+    if {entry["instance_id"] for entry in entries} != actual_ids:
+        raise ValueError(f"{split} comparison directories do not match the manifest entries")
+
+
+def _comparison_arrays(root: Path, entry: dict, digest=None) -> Iterator[tuple[str, np.ndarray]]:
+    """Validate one comparison and optionally add its files to the training fingerprint."""
+    instance_id = entry["instance_id"]
+    split = entry["split"]
+    directory_name = f"{split}/{instance_id}"
+    if PurePosixPath(instance_id).name != instance_id or instance_id in (".", ".."):
+        raise ValueError(f"Invalid instance_id: {instance_id!r}")
+    if entry.get("relative_directory") != directory_name:
+        raise ValueError(f"Unexpected comparison directory for {instance_id}")
+    ranking_name = f"{directory_name}/ranking.txt"
+    if entry.get("ranking_file") != ranking_name:
+        raise ValueError(f"Unexpected ranking file for {instance_id}")
+    ranking_bytes = _split_path(root, ranking_name, split).read_bytes()
+    ranking = ranking_bytes.decode("utf-8").splitlines()
+    expected_ranking = [entry["preferred_level_id"], entry["less_preferred_level_id"]]
+    if ranking != expected_ranking or len(set(ranking)) != 2:
+        raise ValueError(f"Ranking and preferred/other metadata disagree for {instance_id}")
+    plays = entry.get("playthroughs", [])
+    if len(plays) != 2 or {play["level_id"] for play in plays} != set(ranking):
+        raise ValueError(f"Playthrough IDs do not match ranking for {instance_id}")
+    if any(PurePosixPath(level_id).name != level_id or level_id in (".", "..") for level_id in ranking):
+        raise ValueError(f"Invalid level IDs for {instance_id}")
+    if digest is not None:
+        metadata = json.dumps(entry, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        _hash_part(digest, f"{directory_name}/manifest_entry", metadata)
+        _hash_part(digest, ranking_name, ranking_bytes)
+    for play in sorted(plays, key=lambda play: play["level_id"]):
+        encoding_name = f"{directory_name}/{play['level_id']}.npy"
+        if play["files"]["encoding"] != encoding_name:
+            raise ValueError(f"Unexpected encoding path for {instance_id}/{play['level_id']}")
+        encoding_bytes = _split_path(root, encoding_name, split).read_bytes()
+        array = np.load(io.BytesIO(encoding_bytes), allow_pickle=False)
+        if array.shape != INPUT_SHAPE or array.dtype != np.uint8:
+            raise ValueError(f"Expected uint8 {INPUT_SHAPE} array: {encoding_name}")
+        if not np.all((array == 0) | (array == 1)) or not np.all(array[:21].sum(axis=0) == 1):
+            raise ValueError(f"Expected binary multi-hot tiles plus independent path bit: {encoding_name}")
+        if digest is not None:
+            _hash_part(digest, encoding_name, encoding_bytes)
+        yield encoding_name, array
+
+
 def load_training_data(root: Path, max_samples: int | None, seed: int) -> TrainingData:
     """Validate training files and select at most max_samples whole comparisons.
 
@@ -92,15 +150,13 @@ def load_training_data(root: Path, max_samples: int | None, seed: int) -> Traini
     channels_bytes = (root / "channels.json").read_bytes()
     channels = json.loads(channels_bytes)
     _check_channels(channels)
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("schema_version") != 2:
-        raise ValueError("Expected manifest schema_version 2 with explicit split assignments")
-    entries = [entry for entry in manifest["instances"] if entry.get("split") == "train_set"]
+    instances = _manifest_entries(root)
+    entries = [entry for entry in instances if entry.get("split") == "train_set"]
     if not entries:
         raise ValueError("No train_set comparisons in manifest.json")
     entries.sort(key=lambda entry: entry["instance_id"])
     validation_entries = sorted(
-        (entry for entry in manifest["instances"] if entry.get("split") == "validation_set"),
+        (entry for entry in instances if entry.get("split") == "validation_set"),
         key=lambda entry: entry["instance_id"],
     )
     all_entries = entries + validation_entries
@@ -108,14 +164,8 @@ def load_training_data(root: Path, max_samples: int | None, seed: int) -> Traini
     if len(set(ids)) != len(ids):
         raise ValueError("Duplicate training/validation instance IDs in manifest.json")
     for split, split_entries in (("train_set", entries), ("validation_set", validation_entries)):
-        if not split_entries:
-            continue
-        split_root = root / split
-        if not split_root.is_dir() or split_root.resolve() != split_root:
-            raise ValueError(f"Expected an ordinary {split} directory inside {root}")
-        actual_ids = {directory.name for directory in split_root.iterdir() if directory.is_dir()}
-        if {entry["instance_id"] for entry in split_entries} != actual_ids:
-            raise ValueError(f"{split} comparison directories do not match the manifest entries")
+        if split_entries:
+            _check_split_directory(root, split, split_entries)
     if max_samples is not None and max_samples > len(entries):
         raise ValueError(f"Requested {max_samples} comparisons, but train_set contains {len(entries)}")
 
@@ -148,43 +198,9 @@ def load_training_data(root: Path, max_samples: int | None, seed: int) -> Traini
     _hash_part(digest, "channels.json", channels_bytes)
     tensors: dict[str, Tensor] = {}
     for entry in all_entries:
-        instance_id = entry["instance_id"]
-        split = entry["split"]
-        directory_name = f"{split}/{instance_id}"
-        if PurePosixPath(instance_id).name != instance_id or instance_id in (".", ".."):
-            raise ValueError(f"Invalid instance_id: {instance_id!r}")
-        if entry.get("relative_directory") != directory_name:
-            raise ValueError(f"Unexpected comparison directory for {instance_id}")
-        ranking_name = f"{directory_name}/ranking.txt"
-        if entry.get("ranking_file") != ranking_name:
-            raise ValueError(f"Unexpected ranking file for {instance_id}")
-        ranking_bytes = _training_path(root, ranking_name, split).read_bytes()
-        ranking = ranking_bytes.decode("utf-8").splitlines()
-        expected_ranking = [entry["preferred_level_id"], entry["less_preferred_level_id"]]
-        if ranking != expected_ranking or len(set(ranking)) != 2:
-            raise ValueError(f"Ranking and preferred/other metadata disagree for {instance_id}")
-        plays = entry.get("playthroughs", [])
-        if len(plays) != 2 or {play["level_id"] for play in plays} != set(ranking):
-            raise ValueError(f"Playthrough IDs do not match ranking for {instance_id}")
-        if any(not isinstance(level_id, str) or PurePosixPath(level_id).name != level_id or level_id in (".", "..") for level_id in ranking):
-            raise ValueError(f"Invalid level IDs for {instance_id}")
-        selected_entry = instance_id in selected_ids
-        if selected_entry:
-            metadata = json.dumps(entry, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-            _hash_part(digest, f"{directory_name}/manifest_entry", metadata)
-            _hash_part(digest, ranking_name, ranking_bytes)
-        for play in sorted(plays, key=lambda play: play["level_id"]):
-            encoding_name = f"{directory_name}/{play['level_id']}.npy"
-            if play["files"]["encoding"] != encoding_name:
-                raise ValueError(f"Unexpected encoding path for {instance_id}/{play['level_id']}")
-            encoding_bytes = _training_path(root, encoding_name, split).read_bytes()
-            array = np.load(io.BytesIO(encoding_bytes), allow_pickle=False)
-            if array.shape != INPUT_SHAPE or array.dtype != np.uint8:
-                raise ValueError(f"Expected uint8 {INPUT_SHAPE} array: {encoding_name}")
-            if not np.all((array == 0) | (array == 1)) or not np.all(array[:21].sum(axis=0) == 1):
-                raise ValueError(f"Expected binary multi-hot tiles plus independent path bit: {encoding_name}")
+        selected_entry = entry["instance_id"] in selected_ids
+        for encoding_name, array in _comparison_arrays(root, entry, digest if selected_entry else None):
             if selected_entry:
-                _hash_part(digest, encoding_name, encoding_bytes)
                 tensors[encoding_name] = torch.from_numpy(array.astype(np.float32))
 
     return TrainingData(
@@ -204,6 +220,39 @@ def load_training_data(root: Path, max_samples: int | None, seed: int) -> Traini
             "policy": "seeded whole-group greedy selection at or below the comparison cap",
         },
     )
+
+
+def load_test_data(root: Path) -> tuple[list[dict], dict[str, Tensor]]:
+    """Load the held-out comparisons for evaluation."""
+    root = Path(root).resolve()
+    instances = _manifest_entries(root)
+    entries = sorted((entry for entry in instances if entry.get("split") == "test_set"),
+                     key=lambda entry: entry["instance_id"])
+    if not entries:
+        raise ValueError(f"No test_set comparisons in {root / 'manifest.json'}")
+    _check_split_directory(root, "test_set", entries)
+    known_entries = [entry for entry in instances if entry.get("split") in ("train_set", "validation_set")]
+    test_ids = {entry["instance_id"] for entry in entries}
+    if len(test_ids) != len(entries) or test_ids & {entry["instance_id"] for entry in known_entries}:
+        raise ValueError("Duplicate test instance IDs in manifest.json")
+    known_groups = {entry["split_group_id"] for entry in known_entries}
+    known_plays = {play["playthrough_key"] for entry in known_entries for play in entry["playthroughs"]}
+    tensors = {}
+    for entry in entries:
+        group = entry.get("split_group_id")
+        if not isinstance(group, str) or not group:
+            raise ValueError(f"Missing split_group_id for {entry['instance_id']}")
+        for encoding_name, array in _comparison_arrays(root, entry):
+            tensors[encoding_name] = torch.from_numpy(array.astype(np.float32))
+        if group in known_groups or any(play["playthrough_key"] in known_plays for play in entry["playthroughs"]):
+            raise ValueError("Test set shares groups or playthroughs with train_set or validation_set")
+    return entries, tensors
+
+
+def comparison_tensors(entry: dict, tensors: dict[str, Tensor]) -> tuple[Tensor, Tensor]:
+    """Return a comparison's tensors in preferred-first order."""
+    paths = {play["level_id"]: play["files"]["encoding"] for play in entry["playthroughs"]}
+    return tensors[paths[entry["preferred_level_id"]]], tensors[paths[entry["less_preferred_level_id"]]]
 
 
 class ComparisonDataset(Dataset):
@@ -229,9 +278,7 @@ class ComparisonDataset(Dataset):
             raise IndexError(index)
         entry = self.entries[index // 2 if self.ordered else index]
         reverse = self.ordered and index % 2 == 1
-        plays = {play["level_id"]: play for play in entry["playthroughs"]}
-        preferred = self.data.tensors[plays[entry["preferred_level_id"]]["files"]["encoding"]]
-        other = self.data.tensors[plays[entry["less_preferred_level_id"]]["files"]["encoding"]]
+        preferred, other = comparison_tensors(entry, self.data.tensors)
         if reverse:
             return other, preferred, torch.tensor(0.0, dtype=torch.float32)
         return preferred, other, torch.tensor(1.0, dtype=torch.float32)
