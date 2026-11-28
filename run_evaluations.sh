@@ -2,8 +2,8 @@
 #SBATCH --account=def-drafiei
 #SBATCH --gpus=h100:1
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=16G
-#SBATCH --time=00:30:00
+#SBATCH --mem=4G
+#SBATCH --time=01:00:00
 #SBATCH --job-name=mario_eval
 #SBATCH --output=logs/%x-%j.out
 
@@ -54,6 +54,16 @@ done
 
 module load python/3.11 cuda/12.2
 source "$HOME/ENV/bin/activate"
+
+python -u - <<'PY'
+import torch
+
+if not torch.cuda.is_available():
+    raise SystemExit("CUDA is unavailable. Check the GPU allocation and PyTorch environment.")
+
+print(f"GPU: {torch.cuda.get_device_name()}")
+print(f"PyTorch {torch.__version__}, CUDA {torch.version.cuda}, cuDNN {torch.backends.cudnn.version()}")
+PY
 
 checkpoint_count=$(( entry_count / 2 ))
 for (( index = 0; index < entry_count; index += 2 )); do
