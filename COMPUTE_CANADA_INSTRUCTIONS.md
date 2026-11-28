@@ -6,6 +6,9 @@ Research Alliance of Canada cluster. The examples use
 `~/ENV` for the Python environment. Replace `YOUR_USERNAME` in the login and
 path examples with your Alliance username.
 
+If you already have checkpoints, go to [Generate and evaluate levels from
+checkpoints](#6-generate-and-evaluate-levels-from-checkpoints).
+
 ## 1. Get the project onto the cluster
 
 From your **local terminal**, connect to your cluster. Use `fir.alliancecan.ca`
@@ -181,3 +184,127 @@ unzip runs.zip -d "my-results"
 ```
 
 The extracted files will be under `my-results/runs/`.
+
+## 6. Generate and evaluate levels from checkpoints
+
+[run_evaluations.sh](run_evaluations.sh) runs one checkpoint at a time. It
+generates unranked levels, then runs accuracy and F1, linearity and leniency,
+and novelty in that order. The job uses `~/ENV` from [section
+2](#2-create-the-python-environment) and the preprocessed export in the cluster
+checkout, including `test_set/`.
+
+### Upload checkpoints from your computer
+
+Run these commands from the **local repository root, outside SSH**. This
+example uses Rorqual. Replace `YOUR_USERNAME`, adjust `cluster_login` if you
+use another cluster, and substitute the paths to checkpoints you want to evaluate.
+The destination starts with `/scratch/`. [Rorqual transfer instructions](https://ualberta-rcg.github.io/ragflow-wiki-data/en/clusters/rorqual/#storage)
+
+```bash
+cluster_user=YOUR_USERNAME
+cluster_login="$cluster_user@rorqual.alliancecan.ca"
+cluster_repo="/scratch/$cluster_user/exp-driven-mario-level"
+m0_run=model-training/runs-staged-kl/initial_model_architecture_softmax_weighted_staged_fixed_kl_target
+m2_run=model-training/runs-staged-kl/model_arch_2_architecture_softmax_weighted_staged_fixed_kl_target
+m0_checkpoint="$m0_run/3e-4_1e-1_1e-4_1e-2_3/checkpoints/epoch_085.pt"
+m2_checkpoint="$m2_run/3e-4_1e-1_1e-4_1e-1_3/checkpoints/epoch_085.pt"
+
+ssh "$cluster_login" "mkdir -p '$cluster_repo/checkpoints'"
+scp "$m0_checkpoint" "$cluster_login:$cluster_repo/checkpoints/m0_epoch_085.pt"
+scp "$m2_checkpoint" "$cluster_login:$cluster_repo/checkpoints/m2_epoch_085.pt"
+```
+
+Use a cluster checkout with the current generation and evaluation code. To
+update the evaluation files from your local checkout, run this in the same
+local terminal.
+
+```bash
+rsync -avR run_evaluations.sh generate-unranked/generate_unranked.py \
+  evaluation/level_inputs.py \
+  evaluation/{accuracy-f1,diversity-era-linearity-leniency,novelty-mean-min-norm-hamming}/evaluate.py \
+  model-training/data.py model-training/ranking_metrics.py \
+  "$cluster_login:$cluster_repo/"
+```
+
+For standalone checkpoint uploads like the ones above, novelty uses all
+comparisons in `train_set`. To use the run's fitting comparisons, keep the
+original `run/combination/checkpoints/` layout and upload `split.json` and
+`run_config.json` at the run root. Run the following in the same local terminal
+to preserve the M0 checkpoint's layout.
+
+```bash
+ssh "$cluster_login" "mkdir -p '$cluster_repo/$(dirname "$m0_checkpoint")'"
+scp "$m0_run/split.json" "$m0_run/run_config.json" "$cluster_login:$cluster_repo/$m0_run/"
+scp "$m0_checkpoint" "$cluster_login:$cluster_repo/$m0_checkpoint"
+```
+
+Use the preserved checkpoint path in `CHECKPOINTS` for novelty to find the
+split. Add checkpoints already on the cluster directly to `CHECKPOINTS`.
+
+### Configure and submit the evaluation job
+
+On the **cluster**, open `run_evaluations.sh`. Set `LEVEL_COUNT` to the number
+of generated levels per checkpoint. The default is 100. In `CHECKPOINTS`, put
+one quoted checkpoint path and one quoted output name per row. The two uploads
+to `checkpoints/` match these entries.
+
+```bash
+CHECKPOINTS=(
+    "checkpoints/m0_epoch_085.pt" "m0-fixed-epoch-085"
+    "checkpoints/m2_epoch_085.pt" "m2-fixed-epoch-085"
+)
+```
+
+Use an absolute path on the cluster or a path relative to the cluster repository
+root. Give each checkpoint a distinct folder name. If you change a checkpoint's
+path or run a second job at the same time, use a fresh name for its results.
+
+The settings match `run_models.sh`. The script uses account `def-drafiei`,
+one H100 GPU, four CPU cores, and 16 GiB of memory. The one-hour time limit
+covers the full checkpoint list. Use the account and partition commands in
+[section 3](#3-configure-the-training-job) to check your cluster's settings.
+
+From the **cluster repository root**, create `logs/` and submit the job.
+
+```bash
+cd /scratch/YOUR_USERNAME/exp-driven-mario-level
+mkdir -p logs
+sbatch run_evaluations.sh
+```
+
+To choose a different account, pass `--account=YOUR_GPU_ACCOUNT` to `sbatch`.
+Add `--partition=YOUR_GPU_PARTITION` if your cluster requires a partition.
+Pass `--time=HH:MM:SS` to change the time limit for a longer list. [Slurm submission options](https://slurm.schedmd.com/sbatch.html)
+
+Replace `123456` with the submitted job ID. Check its status and follow output
+once it starts. The job exits on the first failed stage. Check for `COMPLETED`
+in `sacct` before using the full set of results.
+
+```bash
+job_id=123456
+squeue -j "$job_id"
+sacct -j "$job_id" --format=JobID,State,ExitCode,Elapsed
+tail -f "logs/mario_eval-${job_id}.out"
+```
+
+| Stage | Output directory |
+| --- | --- |
+| Generate unranked levels | `generate-unranked/results/<name>/` |
+| Accuracy and F1 | `evaluation/accuracy-f1/results/<name>/` |
+| Linearity and leniency | `evaluation/diversity-era-linearity-leniency/results/<name>/` |
+| Novelty | `evaluation/novelty-mean-min-norm-hamming/results/<name>/` |
+
+### Copy generated levels back for local A* playability
+
+From the **local repository root**, use the same `cluster_login` and
+`cluster_repo` values as for the upload. Copy the whole generated folder so
+the local evaluator receives the arrays, codebook, and sample manifest.
+[Local A* playability instructions](evaluation/playability-a-star-baumgarted/README.md)
+
+```bash
+name=m0-fixed-epoch-085
+mkdir -p generate-unranked/results
+scp -r "$cluster_login:$cluster_repo/generate-unranked/results/$name" generate-unranked/results/
+.venv/bin/python evaluation/playability-a-star-baumgarted/evaluate.py \
+  "generate-unranked/results/$name" --output-name "$name"
+```
