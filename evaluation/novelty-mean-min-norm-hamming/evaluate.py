@@ -118,7 +118,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("epoch_dir", type=Path, help="One generated levels folder, such as generated/epoch_085")
     parser.add_argument("--output-name",
-                        help="Folder name inside results/ (defaults to input folder name and path hash)")
+                        help="Folder path relative to results/ (defaults to input folder name and path hash)")
     parser.add_argument("--dataset", type=Path, help="Path to the preprocessed training dataset")
     parser.add_argument("--training-run", type=Path, help="Run folder containing split.json for detached samples")
     args = parser.parse_args()

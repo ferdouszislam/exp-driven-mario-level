@@ -20,6 +20,10 @@ from level_inputs import REPO_ROOT, Sample, read_epoch_samples, read_tiles, resu
 
 JAR = (REPO_ROOT / "datasets/fun-study-dataset-analysis/Mario-Fun-Study"
        / "smb/Mario-AI-Framework.jar")
+DEFAULT_JAVA = Path.home() / (
+    ".vscode/extensions/redhat.java-1.58.0-darwin-arm64/jre/"
+    "25.0.4.1-macosx-aarch64/bin/java"
+)
 IN_GAME_SECONDS = 60
 BUFFER_COLUMNS = 8
 TILE_PIXELS = 16
@@ -141,8 +145,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("epoch_dir", type=Path, help="One generated epoch directory, such as generated/epoch_085")
     parser.add_argument("--output-name",
-                        help="Folder name inside results/ (defaults to input folder name and path hash)")
-    parser.add_argument("--java", help="Path to the Java 11+ executable")
+                        help="Folder path relative to results/ (defaults to input folder name and path hash)")
+    parser.add_argument("--java", help="Override the default Java 11+ executable")
     args = parser.parse_args()
 
     try:
@@ -150,10 +154,13 @@ def main() -> None:
         output = results_path(HERE, epoch_dir, args.output_name)
         samples = read_epoch_samples(epoch_dir)
         java_home = os.environ.get("JAVA_HOME")
-        java_command = args.java or (str(Path(java_home) / "bin/java") if java_home else "java")
-        java = shutil.which(java_command)
+        java_command = args.java or (str(Path(java_home) / "bin/java") if java_home else None)
+        java = (
+            shutil.which(java_command) if java_command
+            else shutil.which(DEFAULT_JAVA) or shutil.which("java")
+        )
         if java is None:
-            raise RuntimeError(f"Java executable not found: {java_command}. Set JAVA_HOME or --java.")
+            raise RuntimeError(f"Java executable not found: {java_command or 'java'}. Set JAVA_HOME or --java.")
         if not JAR.is_file():
             raise RuntimeError(f"Mario-Fun-Study JAR not found: {JAR}")
         rows = run_games(samples, java)

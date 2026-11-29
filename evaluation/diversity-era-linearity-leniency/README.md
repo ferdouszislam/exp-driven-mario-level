@@ -12,8 +12,9 @@ decoder, and Matplotlib.
 Pass one epoch folder such as `generated/epoch_085`. It supplies the
 `channels.json` codebook and generated level arrays such as `01_generated.npy`.
 
-Add `--output-name epoch_085` to save to `results/epoch_085/` under this
-evaluator. The argument takes a single folder name. By default, results go to
+Pass a folder path relative to this evaluator's `results/` with `--output-name`.
+For example, `--output-name experiments/epoch_085` saves to
+`results/experiments/epoch_085/`. By default, results go to
 `results/<input-folder-name>-<path-hash>/`. The 12-character hash comes from the
 resolved input path, using a project-relative path for folders inside the
 project.

@@ -24,7 +24,8 @@ The CLI prints accuracy and F1 for each split. It writes `summary.json` with
 the checkpoint and dataset paths, scores on a 0–1 scale, comparison counts, and
 confusion matrices. The file goes in `results/<checkpoint-stem>-<path-hash>/`
 under this evaluator. The 12-character hash uses the resolved checkpoint path,
-relative to the project for checkpoints inside it. Use
-`--output-name epoch_085` to save to `results/epoch_085/` instead.
+relative to the project for checkpoints inside it. Pass a folder path relative
+to `results/` with `--output-name`. For example, `--output-name experiments/epoch_085`
+saves to `results/experiments/epoch_085/`.
 
 See [EXPLAIN.md](EXPLAIN.md) for the scoring method.

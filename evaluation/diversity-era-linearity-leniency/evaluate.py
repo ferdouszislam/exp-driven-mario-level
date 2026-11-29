@@ -138,7 +138,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("epoch_dir", type=Path, help="One generated epoch directory, such as generated/epoch_085")
     parser.add_argument("--output-name",
-                        help="Folder name inside results/ (defaults to input folder name and path hash)")
+                        help="Folder path relative to results/ (defaults to input folder name and path hash)")
     parser.add_argument("--plot-range", nargs=4, type=float,
                         metavar=("LINEARITY_MIN", "LINEARITY_MAX", "LENIENCY_MIN", "LENIENCY_MAX"),
                         help="Use common x and y limits and histogram bins across runs")

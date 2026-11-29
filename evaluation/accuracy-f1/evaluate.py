@@ -77,7 +77,8 @@ def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path, help="Path to one saved .pt model checkpoint")
     parser.add_argument("--dataset", type=Path, help="Override the path to the preprocessed dataset")
-    parser.add_argument("--output-name", help="Folder name inside results/ (defaults to checkpoint stem and path hash)")
+    parser.add_argument("--output-name",
+                        help="Folder path relative to results/ (defaults to checkpoint stem and path hash)")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto")
     args = parser.parse_args(argv)
     checkpoint = args.checkpoint.resolve()

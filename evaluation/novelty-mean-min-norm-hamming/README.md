@@ -7,11 +7,11 @@ When present, `samples.json` identifies which arrays and codebook to use.
 ```bash
 .venv/bin/python evaluation/novelty-mean-min-norm-hamming/evaluate.py \
   path/to/generated/epoch_085 \
-  --output-name epoch_085
+  --output-name experiments/epoch_085
 ```
 
-`--output-name epoch_085` saves to `results/epoch_085/` under this evaluator.
-The argument takes a single folder name. By default, results go to
+`--output-name` takes a folder path relative to this evaluator's `results/`.
+The example saves to `results/experiments/epoch_085/`. By default, results go to
 `results/<input-folder-name>-<path-hash>/`. The 12-character hash comes from the
 resolved input path, using a project-relative path for folders inside the
 project.
