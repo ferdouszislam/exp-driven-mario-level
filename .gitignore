@@ -217,3 +217,5 @@ checkpoints/
 /model-training/*/run-analysis*/
 
 /datasets/fun-study-dataset-analysis/.git-not/
+
+*.zip
