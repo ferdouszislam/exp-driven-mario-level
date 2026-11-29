@@ -188,17 +188,18 @@ The extracted files will be under `my-results/runs/`.
 ## 6. Generate and evaluate levels from checkpoints
 
 [run_evaluations.sh](run_evaluations.sh) runs one checkpoint at a time. It
-generates unranked levels, then runs accuracy and F1, linearity and leniency,
-and novelty in that order. The job uses `~/ENV` from [section
-2](#2-create-the-python-environment) and the preprocessed export in the cluster
-checkout, including `test_set/`.
+generates unranked levels, calculates accuracy and F1, and generates ranked
+levels. The job uses `~/ENV` from [section 2](#2-create-the-python-environment)
+and the preprocessed export in the cluster checkout, including `test_set/`.
 
 ### Upload checkpoints from your computer
 
 Run these commands from the **local repository root, outside SSH**. This
 example uses Rorqual. Replace `YOUR_USERNAME`, adjust `cluster_login` if you
 use another cluster, and substitute the paths to checkpoints you want to evaluate.
-The destination starts with `/scratch/`. [Rorqual transfer instructions](https://ualberta-rcg.github.io/ragflow-wiki-data/en/clusters/rorqual/#storage)
+The destination starts with `/scratch/`. The uploads give the two checkpoints
+distinct filenames, which determine their results directory names.
+[Rorqual transfer instructions](https://ualberta-rcg.github.io/ragflow-wiki-data/en/clusters/rorqual/#storage)
 
 ```bash
 cluster_user=YOUR_USERNAME
@@ -220,44 +221,34 @@ local terminal.
 
 ```bash
 rsync -avR run_evaluations.sh generate-unranked/generate_unranked.py \
-  evaluation/level_inputs.py \
-  evaluation/{accuracy-f1,diversity-era-linearity-leniency,novelty-mean-min-norm-hamming}/evaluate.py \
+  generate-ranked/{generate_ranked,latent_search,source_pairs}.py \
+  evaluation/level_inputs.py evaluation/accuracy-f1/evaluate.py \
   model-training/data.py model-training/ranking_metrics.py \
   "$cluster_login:$cluster_repo/"
 ```
 
-For standalone checkpoint uploads like the ones above, novelty uses all
-comparisons in `train_set`. To use the run's fitting comparisons, keep the
-original `run/combination/checkpoints/` layout and upload `split.json` and
-`run_config.json` at the run root. Run the following in the same local terminal
-to preserve the M0 checkpoint's layout.
-
-```bash
-ssh "$cluster_login" "mkdir -p '$cluster_repo/$(dirname "$m0_checkpoint")'"
-scp "$m0_run/split.json" "$m0_run/run_config.json" "$cluster_login:$cluster_repo/$m0_run/"
-scp "$m0_checkpoint" "$cluster_login:$cluster_repo/$m0_checkpoint"
-```
-
-Use the preserved checkpoint path in `CHECKPOINTS` for novelty to find the
-split. Add checkpoints already on the cluster directly to `CHECKPOINTS`.
-
 ### Configure and submit the evaluation job
 
 On the **cluster**, open `run_evaluations.sh`. Set `LEVEL_COUNT` to the number
-of generated levels per checkpoint. The default is 1,000. In `CHECKPOINTS`, put
-one quoted checkpoint path and one quoted output name per row. The two uploads
-to `checkpoints/` match these entries.
+of unranked levels per checkpoint. The default is 1,000. List one quoted
+checkpoint path per row in `CHECKPOINTS`. The two uploads to `checkpoints/`
+match these entries.
 
 ```bash
 CHECKPOINTS=(
-    "checkpoints/m0_epoch_085.pt" "m0-fixed-epoch-085"
-    "checkpoints/m2_epoch_085.pt" "m2-fixed-epoch-085"
+    "checkpoints/m0_epoch_085.pt"
+    "checkpoints/m2_epoch_085.pt"
 )
 ```
 
 Use an absolute path on the cluster or a path relative to the cluster repository
-root. Give each checkpoint a distinct folder name. If you change a checkpoint's
-path or run a second job at the same time, use a fresh name for its results.
+root. The job uses the exact filename with its trailing `.pt` removed for
+each result folder. For example, `m0_epoch_085.pt` saves results under
+`m0_epoch_085/`. Use distinct filenames for the checkpoints you plan to evaluate.
+
+Ranked generation produces one level per comparison in `train_set`,
+`validation_set`, and `test_set` using the repository's preprocessed dataset.
+[Ranked generation options](generate-ranked/README.md)
 
 The script requests one full H100 under `def-drafiei`, with four CPU cores
 and 4 GiB of system memory. Its one-hour limit covers the full checkpoint list.
@@ -307,20 +298,41 @@ tail -f "logs/mario_eval-${job_id}.out"
 | --- | --- |
 | Generate unranked levels | `generate-unranked/results/<name>/` |
 | Accuracy and F1 | `evaluation/accuracy-f1/results/<name>/` |
-| Linearity and leniency | `evaluation/diversity-era-linearity-leniency/results/<name>/` |
-| Novelty | `evaluation/novelty-mean-min-norm-hamming/results/<name>/` |
+| Generate ranked levels | `generate-ranked/results/generated-levels/<name>/<split>/` |
+| Ranked three-level collections | `generate-ranked/results/three-level-collections/<name>/<split>/` |
 
-### Copy generated levels back for local A* playability
+### Download accuracy/F1, unranked, and ranked results
 
-From the **local repository root**, use the same `cluster_login` and
-`cluster_repo` values as for the upload. Copy the whole generated folder so
-the local evaluator receives the arrays, codebook, and sample manifest.
-[Local A* playability instructions](evaluation/playability-a-star-baumgarted/README.md)
+After the job reaches `COMPLETED`, create the archive from the repository root
+**on the cluster**. It includes all checkpoint results in the three folders,
+including both the ranked generated levels and the three-level collections.
+Use a fresh ZIP filename in all the commands below to save a separate snapshot.
 
 ```bash
-name=m0-fixed-epoch-085
-mkdir -p generate-unranked/results
-scp -r "$cluster_login:$cluster_repo/generate-unranked/results/$name" generate-unranked/results/
-.venv/bin/python evaluation/playability-a-star-baumgarted/evaluate.py \
-  "generate-unranked/results/$name" --output-name "$name"
+cd /scratch/YOUR_USERNAME/exp-driven-mario-level
+zip -r evaluation-results.zip \
+  evaluation/accuracy-f1/results/ \
+  generate-unranked/results/ \
+  generate-ranked/results/
+ls -lh evaluation-results.zip
 ```
+
+From your **local terminal outside SSH**, replace both `YOUR_USERNAME`
+placeholders and use your cluster's hostname. The final `.` saves the archive
+in the directory where you run the command.
+
+```bash
+scp YOUR_USERNAME@rorqual.alliancecan.ca:/scratch/YOUR_USERNAME/exp-driven-mario-level/evaluation-results.zip .
+```
+
+Run `unzip evaluation-results.zip` to extract into your current directory,
+or use `-d` to choose a destination folder.
+
+```bash
+unzip evaluation-results.zip -d "my-evaluation-results"
+```
+
+The archive preserves the original folder structure. With the `-d` example,
+the results are under `my-evaluation-results/evaluation/accuracy-f1/results/`,
+`my-evaluation-results/generate-unranked/results/`, and
+`my-evaluation-results/generate-ranked/results/`.
