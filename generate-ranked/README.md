@@ -33,9 +33,9 @@ Use one checkpoint selection option, either `--checkpoint`,
 | `--runs-dir DIR` | Recursively find `.pt` files in `checkpoints` directories under this root. |
 | `--source-level-path PATH` | Dataset root or split directory. Repeatable. Also accepts `--source` or `--dataset`. Defaults to the repository’s preprocessed dataset. |
 | `--n-latent N` | Positive number of prior samples per search batch. Default `100`. Alias `--n_latent`. |
-| `--threshold P` | The starting latent’s score must be strictly greater than `P`, which must be in `[0, 1)`. Default `0.6`. Alias `--rank-threshold`. |
+| `--threshold P` | The starting latent’s score must be strictly greater than `P`, which must be in `[0, 1)`. Default `0.5`. Alias `--rank-threshold`. |
 | `--learning-rate RATE` | Positive fixed Adam learning rate. Default `3e-4`. Alias `--lr`. |
-| `--radius R` | Maximum L2 distance from the starting latent. Default `0.2`. Use `0` to hold that latent fixed. Alias `--r`. |
+| `--radius R` | Maximum L2 distance from the starting latent. Default `0.5`. Use `0` to hold that latent fixed. Alias `--r`. |
 | `--steps N` | Number of Adam updates per pair. Default `100`. Use `0` to decode the accepted draw directly. |
 | `--max-batches N` | Maximum number of prior search batches per pair. Default `1000`, or up to 100,000 draws at the default batch size. |
 | `--seed SEED` | Override the checkpoint’s saved base seed for latent sampling. Use an integer between `0` and `2**32 - 1`. |
@@ -45,9 +45,9 @@ Use one checkpoint selection option, either `--checkpoint`,
 | `--output-name NAME` | Set the checkpoint folder name in both output directories. Requires a single checkpoint. |
 
 If no candidate exceeds the threshold within the cap, the script reports
-the pair and the highest score found. The failed split keeps any previous
-published results, and the script continues with the remaining splits and
-checkpoints before exiting with an error status.
+the pair and the highest score found, then continues with the next pair.
+After processing all requested splits and checkpoints, it prints how many
+ranked levels failed at the cap and exits with status 1 if any did.
 
 ## Output
 
@@ -55,13 +55,13 @@ The output root is `generate-ranked/results/` by default. Both output
 directories use `<checkpoint-stem>-<path-hash>` as the checkpoint folder
 name unless you pass `--output-name`. The path hash distinguishes checkpoints
 with the same filename in different directories. Both sets of files for a
-split are published together after all its pairs finish. A successful rerun
-replaces those results for the same checkpoint and source.
+split are published together after all its pairs have been attempted. A
+completed split replaces earlier results for the same checkpoint and source.
 
 ### Three-level collections
 
 `three-level-collections/<checkpoint-name>/<split>/<pair-id>/` contains
-the following files for each original comparison and its generated level.
+the following files for each comparison that generated a level.
 
 | File in each pair folder | Contents |
 | --- | --- |
@@ -74,15 +74,19 @@ the following files for each original comparison and its generated level.
 
 The parent split folder contains the checkpoint’s channel codebook in
 `channels.json` and a `samples.json` manifest with the checkpoint, source,
-search settings, seeds, decoding policy, and paths to the pair outputs.
+search settings, seeds, decoding policy, and paths to the pair outputs. For
+each pair that hit the cap, its folder contains a `sample.json` with the pair
+IDs, failure reason, threshold, best score, and number of batches and draws.
+The split manifest lists those files under `failures`.
 
 ### Generated levels
 
 `generated-levels/<checkpoint-name>/<split>/` contains numbered files for
-the final `A'` from each pair, such as `01_generated.png`, `01_generated.npy`,
-and `01_latent.npy`. This folder has its own `channels.json` and `samples.json`.
-The manifest’s `sample_number` and `instance_id` fields map each numbered
-sample to its three-level collection.
+the final `A'` from each successful pair, such as `01_generated.png`,
+`01_generated.npy`, and `01_latent.npy`. Numbering follows the pair order, so
+skipped pairs leave gaps. This folder has its own `channels.json` and
+`samples.json`. The manifest maps each numbered sample to its three-level
+collection and records the requested, generated, and failed sample counts.
 
 Pass one generated split folder to a level evaluator. For example, this
 command evaluates the test levels from the generation command above.

@@ -27,7 +27,7 @@ from data import INPUT_SHAPE
 from generate_levels import DEFAULT_DATASET, discover_checkpoints, resolve_device, restore_model, uses_categorical_tiles
 from reconstruction_previews import _binary_encodings, _decoding_policy, _renderer
 
-from latent_search import optimize_latent, select_prior_latent
+from latent_search import PriorSearchLimitError, optimize_latent, select_prior_latent
 from source_pairs import SourcePair, load_pair, resolve_sources, source_pairs
 
 
@@ -197,7 +197,8 @@ def export_generated_sample(pair_directory: Path, output: Path, sample: dict, nu
 
 
 def generate_split(model, checkpoint: dict, checkpoint_path: Path, source: Path, output_root: Path,
-                   destinations: dict[str, Path], device: torch.device, seed: int, settings: SearchSettings) -> int:
+                   destinations: dict[str, Path], device: torch.device, seed: int,
+                   settings: SearchSettings) -> tuple[int, int]:
     for destination in destinations.values():
         if source.is_relative_to(destination) or destination.is_relative_to(source):
             raise ValueError(f"Output and source directories must be separate: {destination} and {source}")
@@ -228,7 +229,7 @@ def generate_split(model, checkpoint: dict, checkpoint_path: Path, source: Path,
         "latent_dim": latent_dim,
         "search": asdict(settings),
         "decoding": _decoding_policy(categorical_tiles),
-        "sample_count": len(pairs),
+        "requested_sample_count": len(pairs),
         "channels_metadata": "channels.json",
         "samples": [],
     }
@@ -236,11 +237,11 @@ def generate_split(model, checkpoint: dict, checkpoint_path: Path, source: Path,
         **record,
         "split": "generated",
         "source_split": source.name,
-        "requested_sample_count": len(pairs),
         "latent_policy": "highest-scoring accepted prior draw followed by projected Adam",
         "comparison_image": None,
         "samples": [],
     }
+    failures = []
     with tempfile.TemporaryDirectory(prefix=".generate-", dir=output_root) as temporary:
         staging = Path(temporary)
         collections = staging / COLLECTIONS
@@ -252,25 +253,52 @@ def generate_split(model, checkpoint: dict, checkpoint_path: Path, source: Path,
         copyfile(channels_path, generated / channels_path.name)
         for number, pair in enumerate(pairs, 1):
             pair_directory = collections / pair.instance_id
+            pair_record = {
+                "instance_id": pair.instance_id,
+                "sample_metadata": f"{pair.instance_id}/sample.json",
+            }
             try:
                 sample = generate_pair(model, pair, pair_directory, channels_path, device,
                                        prior_generator, latent_dim, categorical_tiles, settings)
                 generated_record["samples"].append(export_generated_sample(pair_directory, generated, sample, number))
+            except PriorSearchLimitError as error:
+                pair_directory.mkdir()
+                write_json(pair_directory / "sample.json", {
+                    "instance_id": pair.instance_id,
+                    "preferred_level_id": pair.preferred_level_id,
+                    "less_preferred_level_id": pair.less_preferred_level_id,
+                    "sample_number": number,
+                    "status": "failed",
+                    "reason": "prior_search_cap",
+                    "threshold": error.threshold,
+                    "prior_batches": error.prior_batches,
+                    "prior_draws": error.prior_draws,
+                    "best_score": error.best_score,
+                    "error": str(error),
+                })
+                failures.append(pair_record)
+                print(f"  [{number}/{len(pairs)}] Skipped {pair.instance_id} ({error}).",
+                      file=sys.stderr, flush=True)
+                continue
             except Exception as error:
                 raise RuntimeError(f"{pair.instance_id}: {error}") from error
             print(f"  [{number}/{len(pairs)}] {pair.instance_id}: "
                   f"{sample['initial_score']:.4f} to {sample['final_score']:.4f} "
                   f"in {sample['prior_batches']} prior batch(es)", flush=True)
             record["samples"].append({
-                "instance_id": pair.instance_id,
-                "sample_metadata": f"{pair.instance_id}/sample.json",
+                **pair_record,
                 "generated_encoding": f"{pair.instance_id}/{sample['generated_encoding']}",
                 "comparison_image": f"{pair.instance_id}/{sample['comparison_image']}",
             })
+        count = len(record["samples"])
+        for manifest in (record, generated_record):
+            manifest["sample_count"] = count
+            manifest["failed_sample_count"] = len(failures)
+        record["failures"] = failures
         write_json(collections / "samples.json", record)
         write_json(generated / "samples.json", generated_record)
         publish_split(staging, output_root, destinations, {COLLECTIONS: record, GENERATED: generated_record})
-    return len(pairs)
+    return count, len(failures)
 
 
 def parse_args(argv=None):
@@ -287,10 +315,11 @@ def parse_args(argv=None):
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--seed", type=int, help="Base seed for latent draws (default: saved training seed)")
     parser.add_argument("--n-latent", "--n_latent", type=int, default=100, help="Prior samples per batch (default: 100)")
-    parser.add_argument("--threshold", "--rank-threshold", type=float, default=0.6,
+    parser.add_argument("--threshold", "--rank-threshold", type=float, default=0.5,
                         help="Require a preference score strictly above this value (default: %(default)s)")
     parser.add_argument("--learning-rate", "--lr", type=float, default=3e-4, help="Fixed Adam learning rate (default: 3e-4)")
-    parser.add_argument("--radius", "--r", type=float, default=0.2, help="L2 radius around the chosen prior draw (default: 0.2)")
+    parser.add_argument("--radius", "--r", type=float, default=0.5,
+                        help="L2 radius around the chosen prior draw (default: %(default)s)")
     parser.add_argument("--steps", type=int, default=100, help="Adam updates per comparison (default: 100)")
     parser.add_argument("--max-batches", type=int, default=1000,
                         help="Prior search limit per comparison (default: %(default)s)")
@@ -340,6 +369,7 @@ def main(argv=None) -> None:
         radius=args.radius, steps=args.steps, max_batches=args.max_batches,
     )
     failed = False
+    capped_pairs = 0
     for checkpoint_path in checkpoints:
         print(f"Checkpoint {checkpoint_path} on {device}", flush=True)
         try:
@@ -357,15 +387,17 @@ def main(argv=None) -> None:
             destinations = {view: output_root / view / checkpoint_name / source.name for view in (COLLECTIONS, GENERATED)}
             print(f"Generating levels for {source.name}", flush=True)
             try:
-                count = generate_split(model, checkpoint, checkpoint_path, source, output_root,
-                                       destinations, device, seed, settings)
+                count, capped_count = generate_split(model, checkpoint, checkpoint_path, source, output_root,
+                                                     destinations, device, seed, settings)
             except Exception as error:
                 print(f"Failed {source}: {error}", file=sys.stderr, flush=True)
                 failed = True
                 continue
+            capped_pairs += capped_count
             print(f"Generated {count} ranked levels in {destinations[GENERATED]}", flush=True)
             print(f"Three-level collections in {destinations[COLLECTIONS]}", flush=True)
-    if failed:
+    print(f"{capped_pairs} ranked level(s) failed to generate at the prior-search cap.", flush=True)
+    if failed or capped_pairs:
         raise SystemExit(1)
 
 

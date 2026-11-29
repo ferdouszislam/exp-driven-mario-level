@@ -13,6 +13,8 @@
    the FC tail in that order. Apply sigmoid to the output logit to obtain the
    preference score. Draw another batch if all scores are at or below the
    threshold. Use the highest-scoring candidate from the first batch to pass.
+   If no batch qualifies within `--max-batches`, write the pair's failure
+   details to `sample.json` and continue with the next pair.
    [Unranked prior sampling](../generate-unranked/EXPLAIN.md)
 4. **Update the accepted candidate.** Compute binary cross-entropy with
    logits using the class label `1`, which represents `A' > B`. Adam updates

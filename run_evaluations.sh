@@ -60,6 +60,7 @@ print(f"GPU: {torch.cuda.get_device_name()}")
 print(f"PyTorch {torch.__version__}, CUDA {torch.version.cuda}, cuDNN {torch.backends.cudnn.version()}")
 PY
 
+ranked_failures=()
 checkpoint_number=0
 for index in "${!CHECKPOINTS[@]}"; do
     checkpoint=${CHECKPOINTS[index]}
@@ -76,7 +77,16 @@ for index in "${!CHECKPOINTS[@]}"; do
 
     printf 'Generating ranked levels from %s\n' "$checkpoint"
     python -u generate-ranked/generate_ranked.py \
-        --checkpoint="$checkpoint" --output-name="$output_name" --device cuda
+        --checkpoint="$checkpoint" --output-name="$output_name" --device cuda || {
+        printf 'Ranked generation exited with code %s for %s.\n' "$?" "$checkpoint" >&2
+        ranked_failures+=("$checkpoint")
+    }
 done
+
+if (( ${#ranked_failures[@]} > 0 )); then
+    printf '\nRanked generation failed for %s of %s checkpoint(s).\n' "${#ranked_failures[@]}" "$checkpoint_count" >&2
+    printf '  %s\n' "${ranked_failures[@]}" >&2
+    exit 1
+fi
 
 printf '\nCompleted generation and evaluation for %s checkpoint(s).\n' "$checkpoint_count"

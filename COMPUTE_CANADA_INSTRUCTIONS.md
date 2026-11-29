@@ -246,8 +246,15 @@ root. The job uses the exact filename with its trailing `.pt` removed for
 each result folder. For example, `m0_epoch_085.pt` saves results under
 `m0_epoch_085/`. Use distinct filenames for the checkpoints you plan to evaluate.
 
-Ranked generation produces one level per comparison in `train_set`,
+Ranked generation attempts one level per comparison in `train_set`,
 `validation_set`, and `test_set` using the repository's preprocessed dataset.
+By default, it searches up to 1,000 batches of 100 candidate draws per pair.
+Add `--max-batches` to the ranked generation command in `run_evaluations.sh`
+to change the cap. If no candidate exceeds the threshold by the cap, it records
+the skip in the pair's
+`generate-ranked/results/three-level-collections/<name>/<split>/<pair-id>/sample.json`
+and continues with the next pair. The generator reports the total number of
+skipped pairs at the end.
 [Ranked generation options](generate-ranked/README.md)
 
 The script requests one full H100 under `def-drafiei`, with four CPU cores
@@ -284,8 +291,12 @@ different GPU configuration.
 [Rorqual GPU instances](https://ualberta-rcg.github.io/ragflow-wiki-data/en/clusters/rorqual/#gpu-instances)
 
 Replace `123456` with the submitted job ID. Check its status and follow output
-once it starts. The job exits on the first failed stage. Check for `COMPLETED`
-in `sacct` before using the full set of results.
+once it starts. A failure during setup, unranked generation, or accuracy/F1
+stops the job immediately. If ranked generation fails, the log identifies the
+checkpoint and the job continues with the remaining checkpoints. After
+processing the list, the script exits with a nonzero status if any ranked
+generation failed. Check `sacct` for the final status and the log for skipped
+ranked pairs before using the results.
 
 ```bash
 job_id=123456
@@ -303,9 +314,10 @@ tail -f "logs/mario_eval-${job_id}.out"
 
 ### Download accuracy/F1, unranked, and ranked results
 
-After the job reaches `COMPLETED`, create the archive from the repository root
-**on the cluster**. It includes all checkpoint results in the three folders,
-including both the ranked generated levels and the three-level collections.
+After the job ends, create the archive from the repository root
+**on the cluster**. It includes the checkpoint results saved in the three
+folders, including both the ranked generated levels and the three-level
+collections.
 Use a fresh ZIP filename in all the commands below to save a separate snapshot.
 
 ```bash
