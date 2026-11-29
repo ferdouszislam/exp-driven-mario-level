@@ -9,6 +9,20 @@ import torch
 from torch.nn import functional as F
 
 
+class PriorSearchLimitError(RuntimeError):
+    """The prior search exhausted its batches before a candidate qualified."""
+
+    def __init__(self, threshold: float, batches: int, n_latent: int, best_score: float):
+        super().__init__(
+            f"No ranking score exceeded {threshold} after {batches} batches "
+            f"of {n_latent} prior draws (best score {best_score:.16g})"
+        )
+        self.threshold = threshold
+        self.prior_batches = batches
+        self.prior_draws = batches * n_latent
+        self.best_score = best_score
+
+
 @torch.no_grad()
 def select_prior_latent(
     model, anchor: torch.Tensor, *, generator: torch.Generator, latent_dim: int,
@@ -39,10 +53,7 @@ def select_prior_latent(
         best_logit = max(best_logit, logit)
         if max_batches is not None and batches >= max_batches:
             best_score = torch.tensor(best_logit, dtype=torch.float64).sigmoid().item()
-            raise RuntimeError(
-                f"No ranking score exceeded {threshold} after {batches} batches "
-                f"of {n_latent} prior draws (best score {best_score:.16g})"
-            )
+            raise PriorSearchLimitError(threshold, batches, n_latent, best_score)
         if on_retry is not None:
             on_retry(batches)
 
