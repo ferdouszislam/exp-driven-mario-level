@@ -33,9 +33,9 @@ Use one checkpoint selection option, either `--checkpoint`,
 | `--runs-dir DIR` | Recursively find `.pt` files in `checkpoints` directories under this root. |
 | `--source-level-path PATH` | Dataset root or split directory. Repeatable. Also accepts `--source` or `--dataset`. Defaults to the repository’s preprocessed dataset. |
 | `--n-latent N` | Positive number of prior samples per search batch. Default `100`. Alias `--n_latent`. |
-| `--threshold P` | The starting latent’s score must be strictly greater than `P`, which must be in `[0, 1)`. Default `0.6`. Alias `--rank-threshold`. |
+| `--threshold P` | The starting latent’s score must be strictly greater than `P`, which must be in `[0, 1)`. Default `0.5`. Alias `--rank-threshold`. |
 | `--learning-rate RATE` | Positive fixed Adam learning rate. Default `3e-4`. Alias `--lr`. |
-| `--radius R` | Maximum L2 distance from the starting latent. Default `0.2`. Use `0` to hold that latent fixed. Alias `--r`. |
+| `--radius R` | Maximum L2 distance from the starting latent. Default `0.5`. Use `0` to hold that latent fixed. Alias `--r`. |
 | `--steps N` | Number of Adam updates per pair. Default `100`. Use `0` to decode the accepted draw directly. |
 | `--max-batches N` | Maximum number of prior search batches per pair. Default `1000`, or up to 100,000 draws at the default batch size. |
 | `--seed SEED` | Override the checkpoint’s saved base seed for latent sampling. Use an integer between `0` and `2**32 - 1`. |

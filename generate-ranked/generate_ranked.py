@@ -315,10 +315,11 @@ def parse_args(argv=None):
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--seed", type=int, help="Base seed for latent draws (default: saved training seed)")
     parser.add_argument("--n-latent", "--n_latent", type=int, default=100, help="Prior samples per batch (default: 100)")
-    parser.add_argument("--threshold", "--rank-threshold", type=float, default=0.6,
+    parser.add_argument("--threshold", "--rank-threshold", type=float, default=0.5,
                         help="Require a preference score strictly above this value (default: %(default)s)")
     parser.add_argument("--learning-rate", "--lr", type=float, default=3e-4, help="Fixed Adam learning rate (default: 3e-4)")
-    parser.add_argument("--radius", "--r", type=float, default=0.2, help="L2 radius around the chosen prior draw (default: 0.2)")
+    parser.add_argument("--radius", "--r", type=float, default=0.5,
+                        help="L2 radius around the chosen prior draw (default: %(default)s)")
     parser.add_argument("--steps", type=int, default=100, help="Adam updates per comparison (default: 100)")
     parser.add_argument("--max-batches", type=int, default=1000,
                         help="Prior search limit per comparison (default: %(default)s)")
