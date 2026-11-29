@@ -13,10 +13,10 @@ LEVEL_COUNT=1000
 # List checkpoint paths relative to the repository root or as absolute paths.
 # Each results folder uses the checkpoint's filename without the .pt suffix.
 CHECKPOINTS=(
-    "selected-models/m0_softmax_wpenalty_e92.pt" "m0_softmax_wpenalty_e92"
-    "selected-models/m0_softmax_wpenalty_staged_fixed_kl_e88.pt" "m0_softmax_wpenalty_staged_fixed_kl_e88"
-    "selected-models/m2_softmax_wpenalty_e37.pt" "m2_softmax_wpenalty_e37"
-    "selected-models/m2_softmax_wpenalty_staged_linear_kl_e124.pt" "m2_softmax_wpenalty_staged_linear_kl_e124"
+    "selected-models/m0_softmax_wpenalty_e92.pt"
+    "selected-models/m0_softmax_wpenalty_staged_fixed_kl_e88.pt"
+    "selected-models/m2_softmax_wpenalty_e37.pt"
+    "selected-models/m2_softmax_wpenalty_staged_linear_kl_e124.pt"
 )
 
 fail() {
