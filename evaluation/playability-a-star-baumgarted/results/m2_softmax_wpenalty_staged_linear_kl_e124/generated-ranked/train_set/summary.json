@@ -1,0 +1,16 @@
+{
+  "input_dir": "generate-ranked/results/generated-levels/m2_softmax_wpenalty_staged_linear_kl_e124/train_set",
+  "epoch": "train_set",
+  "agent": "agents.robinBaumgarten.Agent",
+  "in_game_seconds": 60,
+  "mario_start_mode": "small",
+  "flat_columns_each_end": 8,
+  "overall": {
+    "levels": 232,
+    "wins": 230,
+    "losses": 1,
+    "timeouts": 1,
+    "playability": 0.9913793103448276,
+    "playability_percent": 99.13793103448276
+  }
+}
