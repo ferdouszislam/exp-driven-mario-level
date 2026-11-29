@@ -33,22 +33,21 @@ Use one checkpoint selection option, either `--checkpoint`,
 | `--runs-dir DIR` | Recursively find `.pt` files in `checkpoints` directories under this root. |
 | `--source-level-path PATH` | Dataset root or split directory. Repeatable. Also accepts `--source` or `--dataset`. Defaults to the repository’s preprocessed dataset. |
 | `--n-latent N` | Positive number of prior samples per search batch. Default `100`. Alias `--n_latent`. |
-| `--threshold P` | The starting latent’s score must be strictly greater than `P`, which must be in `[0, 1)`. Default `0.7`. Alias `--rank-threshold`. |
+| `--threshold P` | The starting latent’s score must be strictly greater than `P`, which must be in `[0, 1)`. Default `0.6`. Alias `--rank-threshold`. |
 | `--learning-rate RATE` | Positive fixed Adam learning rate. Default `3e-4`. Alias `--lr`. |
 | `--radius R` | Maximum L2 distance from the starting latent. Default `0.2`. Use `0` to hold that latent fixed. Alias `--r`. |
 | `--steps N` | Number of Adam updates per pair. Default `100`. Use `0` to decode the accepted draw directly. |
-| `--max-batches N` | Optional cap on prior search batches per pair. By default, the search keeps drawing new batches until a candidate qualifies. |
+| `--max-batches N` | Maximum number of prior search batches per pair. Default `1000`, or up to 100,000 draws at the default batch size. |
 | `--seed SEED` | Override the checkpoint’s saved base seed for latent sampling. Use an integer between `0` and `2**32 - 1`. |
 | `--device DEVICE` | `auto`, `cpu`, `cuda`, or `mps`. Default `auto` prefers CUDA, then MPS, then CPU. |
 | `--cpu-threads N` | PyTorch CPU thread count. Default `4`. |
 | `--output-dir DIR` | Results root. Default `generate-ranked/results/`. |
 | `--output-name NAME` | Set the checkpoint folder name in both output directories. Requires a single checkpoint. |
 
-A high threshold may take many draws for some pairs. To bound the work, set
-`--max-batches`. Reaching the cap reports the pair and the highest score
-found. The failed split keeps any previous published results, and the script
-continues with the remaining splits and checkpoints before exiting with an
-error status.
+If no candidate exceeds the threshold within the cap, the script reports
+the pair and the highest score found. The failed split keeps any previous
+published results, and the script continues with the remaining splits and
+checkpoints before exiting with an error status.
 
 ## Output
 

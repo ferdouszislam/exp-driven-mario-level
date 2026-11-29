@@ -42,7 +42,7 @@ class SearchSettings:
     learning_rate: float
     radius: float
     steps: int
-    max_batches: int | None
+    max_batches: int
 
 
 def path_reference(path: Path) -> str:
@@ -287,14 +287,15 @@ def parse_args(argv=None):
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--seed", type=int, help="Base seed for latent draws (default: saved training seed)")
     parser.add_argument("--n-latent", "--n_latent", type=int, default=100, help="Prior samples per batch (default: 100)")
-    parser.add_argument("--threshold", "--rank-threshold", type=float, default=0.7,
-                        help="Require a preference score strictly above this value (default: 0.7)")
+    parser.add_argument("--threshold", "--rank-threshold", type=float, default=0.6,
+                        help="Require a preference score strictly above this value (default: %(default)s)")
     parser.add_argument("--learning-rate", "--lr", type=float, default=3e-4, help="Fixed Adam learning rate (default: 3e-4)")
     parser.add_argument("--radius", "--r", type=float, default=0.2, help="L2 radius around the chosen prior draw (default: 0.2)")
     parser.add_argument("--steps", type=int, default=100, help="Adam updates per comparison (default: 100)")
-    parser.add_argument("--max-batches", type=int, help="Optional prior search limit per comparison")
+    parser.add_argument("--max-batches", type=int, default=1000,
+                        help="Prior search limit per comparison (default: %(default)s)")
     args = parser.parse_args(argv)
-    if args.n_latent < 1 or args.cpu_threads < 1 or (args.max_batches is not None and args.max_batches < 1):
+    if args.n_latent < 1 or args.cpu_threads < 1 or args.max_batches < 1:
         parser.error("--n-latent, --cpu-threads, and --max-batches must be positive")
     if args.steps < 0 or not math.isfinite(args.radius) or args.radius < 0:
         parser.error("--steps and --radius must be finite and nonnegative")
