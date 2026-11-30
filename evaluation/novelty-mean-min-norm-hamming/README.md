@@ -31,3 +31,17 @@ default. Use `--dataset` to point to a different location for the export.
   and `overall.mean_min_normalized_hamming_distance` on a 0–1 scale.
 
 See [EXPLAIN.md](EXPLAIN.md) for the calculation.
+
+## Compare train, validation, and test scores
+
+From the repository root, run the chart script with the project Python environment.
+
+```bash
+.venv/bin/python evaluation/novelty-mean-min-norm-hamming/train-val-test-analysis.py
+```
+
+The script takes no arguments. It reads the saved mean minimum normalized Hamming
+distance from `summary.json` in each of `train_set/`, `validation_set/`, and
+`test_set/`. These folders can be directly under `results/<model-name>/` or
+inside its `generated-ranked/` folder. Each model with all three splits gets
+a bar chart on the 0–1 novelty scale at `results/<model-name>/train-val-test-analysis.png`.
