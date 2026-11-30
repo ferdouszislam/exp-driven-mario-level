@@ -3,7 +3,7 @@
 Run from the repository root using the project Python environment.
 
 ```bash
-.venv/bin/python evaluation/player-exp-metric/evaluate.py \
+.venv/bin/python evaluation/player-exp-coeff-a-v-aprime/evaluate.py \
   generate-ranked/results/three-level-collections/m0_softmax_wpenalty_e92/test_set \
   --output-name m0_softmax_wpenalty_e92/test_set
 ```
@@ -36,7 +36,7 @@ The terminal prints each Pearson correlation. See the [metric definitions](EXPLA
 From the repository root, run the chart script with the project Python environment.
 
 ```bash
-.venv/bin/python evaluation/player-exp-metric/train-val-test-analysis.py
+.venv/bin/python evaluation/player-exp-coeff-a-v-aprime/train-val-test-analysis.py
 ```
 
 The script takes no arguments. It reads the saved `summary.json` files in

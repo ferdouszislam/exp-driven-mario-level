@@ -7,10 +7,8 @@ import sys
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR.parent))
 
+from ranked_pair_metrics import METRICS
 from split_charts import read_split_summaries, run_analysis
-
-
-METRICS = ("linearity", "leniency", "player_y_mean", "player_y_std")
 
 
 def load_metrics(model_dir: Path) -> dict[str, tuple[float | None, ...]] | None:
