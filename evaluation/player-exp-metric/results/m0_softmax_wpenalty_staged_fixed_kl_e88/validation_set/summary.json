@@ -1,0 +1,29 @@
+{
+  "input_dir": "generate-ranked/results/three-level-collections/m0_softmax_wpenalty_staged_fixed_kl_e88/validation_set",
+  "checkpoint": "selected-models/m0_softmax_wpenalty_staged_fixed_kl_e88.pt",
+  "split": "validation_set",
+  "pair_count": 58,
+  "failed_sample_count": 0,
+  "pearson_correlations": {
+    "linearity": {
+      "pearson_r": -0.011471824162353959,
+      "pair_count": 58,
+      "status": "defined"
+    },
+    "leniency": {
+      "pearson_r": 0.08326246042496852,
+      "pair_count": 58,
+      "status": "defined"
+    },
+    "player_y_mean": {
+      "pearson_r": -0.05317909045001419,
+      "pair_count": 58,
+      "status": "defined"
+    },
+    "player_y_std": {
+      "pearson_r": -0.21041204673803254,
+      "pair_count": 58,
+      "status": "defined"
+    }
+  }
+}
