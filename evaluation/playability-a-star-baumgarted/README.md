@@ -31,3 +31,17 @@ The CLI prints each level's outcome as the agent finishes it, followed by the pe
 - `summary.json` contains the `epoch`, evaluation settings, and level, win, loss, and timeout counts. It records the fraction of all samples cleared in `overall.playability` (0–1) and the percentage in `overall.playability_percent` (0–100).
 
 See [EXPLAIN.md](EXPLAIN.md) for the metric, input padding, and references.
+
+## Compare train, validation, and test scores
+
+From the repository root, run the chart script with the project Python environment.
+
+```bash
+.venv/bin/python evaluation/playability-a-star-baumgarted/train-val-test-analysis.py
+```
+
+The script takes no arguments. It reads `overall.playability_percent` from the
+saved `summary.json` in each of `train_set/`, `validation_set/`, and `test_set/`.
+These folders can be directly under `results/<model-name>/` or inside its
+`generated-ranked/` folder. Each model with all three splits gets a bar chart at
+`results/<model-name>/train-val-test-analysis.png`.

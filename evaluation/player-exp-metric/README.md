@@ -30,3 +30,18 @@ their project-relative path for the hash.
   includes its usable pair count and status.
 
 The terminal prints each Pearson correlation. See the [metric definitions](EXPLAIN.md).
+
+## Compare train, validation, and test scores
+
+From the repository root, run the chart script with the project Python environment.
+
+```bash
+.venv/bin/python evaluation/player-exp-metric/train-val-test-analysis.py
+```
+
+The script takes no arguments. It reads the saved `summary.json` files in
+`train_set/`, `validation_set/`, and `test_set/` under `results/<model-name>/`.
+Each model with all three splits gets a grouped bar chart at
+`results/<model-name>/train-val-test-analysis.png`. The bars show the Pearson
+correlations for linearity, leniency, player y-position mean, and player
+y-position standard deviation. Undefined coefficients appear as `N/A`.

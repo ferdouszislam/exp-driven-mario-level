@@ -29,3 +29,17 @@ to `results/` with `--output-name`. For example, `--output-name experiments/epoc
 saves to `results/experiments/epoch_085/`.
 
 See [EXPLAIN.md](EXPLAIN.md) for the scoring method.
+
+## Compare train, validation, and test scores
+
+From the repository root, run the chart script with the project Python environment.
+
+```bash
+.venv/bin/python evaluation/accuracy-f1/train-val-test-analysis.py
+```
+
+The script takes no arguments. It reads accuracy and F1 for all three splits from
+`results/<model-name>/summary.json`. It also accepts a `summary.json` for each
+split in `train_set/`, `validation_set/`, and `test_set/` under the model folder.
+Each model with all three splits gets a grouped bar chart at
+`results/<model-name>/train-val-test-analysis.png`.
