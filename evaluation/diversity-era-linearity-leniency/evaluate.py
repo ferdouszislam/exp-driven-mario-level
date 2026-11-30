@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Score generated Mario levels from one epoch and plot their expressive range."""
+"""Score generated Mario levels from one or more folders and plot their expressive range."""
 
 from __future__ import annotations
 
 import argparse
 import csv
 from dataclasses import asdict
+from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -13,13 +15,15 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from level_inputs import read_epoch_samples, read_tiles, results_path
+from level_inputs import REPO_ROOT, read_epoch_samples, read_tiles, results_path
 from terrain_metrics import score_level
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 CSV_NAME = "linearity_leniency.csv"
 PLOT_NAME = "linearity_leniency.png"
+
+
 def write_csv(path: Path, rows: list[dict]) -> None:
     with path.open("w", encoding="utf-8", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=list(rows[0]))
@@ -27,7 +31,9 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def write_plot(path: Path, rows: list[dict], epoch: str, plot_range: list[float] | None) -> int:
+def write_plot(
+    path: Path, rows: list[dict], input_label: str, plot_range: list[float] | None, *, combined: bool = False
+) -> int:
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
     from matplotlib.ticker import MaxNLocator
@@ -57,9 +63,10 @@ def write_plot(path: Path, rows: list[dict], epoch: str, plot_range: list[float]
         axes.text(0.5, 0.5, "No levels with a defined linearity score",
                   transform=axes.transAxes, ha="center", va="center")
 
+    title_separator = "\n" if combined else " · "
     axes.set_title(
         "Expressive range of generated levels\n"
-        f"{epoch} · "
+        f"{input_label}{title_separator}"
         f"{len(x)} of {len(rows)} levels plotted · {missing} undefined linearity"
     )
     axes.set_xlabel("Linearity (negative mean absolute error in tiles)")
@@ -75,9 +82,10 @@ def write_plot(path: Path, rows: list[dict], epoch: str, plot_range: list[float]
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("epoch_dir", type=Path, help="One generated epoch directory, such as generated/epoch_085")
+    parser.add_argument("input_dirs", nargs="+", type=Path, metavar="input_dir",
+                        help="Generated epoch or split folders to pool into one ERA")
     parser.add_argument("--output-name",
-                        help="Folder path relative to results/ (defaults to input folder name and path hash)")
+                        help="Folder path relative to results/ (defaults to a name based on the input paths)")
     parser.add_argument("--plot-range", nargs=4, type=float,
                         metavar=("LINEARITY_MIN", "LINEARITY_MAX", "LENIENCY_MIN", "LENIENCY_MAX"),
                         help="Use common x and y limits and histogram bins across runs")
@@ -88,30 +96,55 @@ def main() -> None:
             parser.error("--plot-range requires finite endpoints with each minimum below its maximum")
 
     try:
-        epoch_dir = args.epoch_dir.resolve()
-        output_dir = results_path(SCRIPT_DIR, epoch_dir, args.output_name)
-        samples = read_epoch_samples(epoch_dir)
+        input_dirs = [path.resolve() for path in args.input_dirs]
+        if len(set(input_dirs)) != len(input_dirs):
+            raise ValueError("Input folders must be distinct.")
+
+        combined = len(input_dirs) > 1
+        source_folders = [
+            path.relative_to(REPO_ROOT).as_posix() if path.is_relative_to(REPO_ROOT) else path.as_posix()
+            for path in input_dirs
+        ]
+        output_name = args.output_name
+        if combined and output_name is None:
+            paths_json = json.dumps(sorted(source_folders))
+            input_id = sha256(paths_json.encode("utf-8")).hexdigest()[:12]
+            output_name = f"combined-{input_id}"
+        output_dir = results_path(SCRIPT_DIR, input_dirs[0], output_name)
+
+        input_label = input_dirs[0].name
+        if combined:
+            input_label = f"Combined from {len(input_dirs)} folders"
+            if len(input_dirs) == 2 and input_dirs[0].parent == input_dirs[1].parent:
+                split_names = " + ".join(path.name for path in input_dirs)
+                input_label = f"{input_dirs[0].parent.name} · {split_names}"
+
         rows = []
-        for sample in samples:
-            scores = score_level(read_tiles(sample))
-            rows.append({
-                "epoch": sample.epoch,
-                "sample": sample.relative_path,
-                "linearity_status": "defined" if scores.linearity is not None else "insufficient_terrain",
-                **asdict(scores),
-            })
+        for input_dir, source_folder in zip(input_dirs, source_folders):
+            for sample in read_epoch_samples(input_dir):
+                scores = score_level(read_tiles(sample))
+                row = {
+                    "epoch": sample.epoch,
+                    "sample": sample.relative_path,
+                    "linearity_status": "defined" if scores.linearity is not None else "insufficient_terrain",
+                    **asdict(scores),
+                }
+                if combined:
+                    row["input_folder"] = source_folder
+                rows.append(row)
         output_dir.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".era-", dir=output_dir) as staging:
             csv_path = Path(staging) / CSV_NAME
             plot_path = Path(staging) / PLOT_NAME
             write_csv(csv_path, rows)
-            missing = write_plot(plot_path, rows, epoch_dir.name, args.plot_range)
+            missing = write_plot(plot_path, rows, input_label, args.plot_range, combined=combined)
             csv_path.replace(output_dir / CSV_NAME)
             plot_path.replace(output_dir / PLOT_NAME)
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Evaluation failed: {exc}\n")
 
-    print(f"Scored {len(rows)} levels in {epoch_dir.name} ({missing} undefined linearity).")
+    scope = f"across {len(input_dirs)} folders" if combined else f"in {input_dirs[0].name}"
+    print(f"Scored {len(rows)} levels {scope} ({missing} undefined linearity).")
     print(f"CSV: {output_dir / CSV_NAME}")
     print(f"Figure: {output_dir / PLOT_NAME}")
 
