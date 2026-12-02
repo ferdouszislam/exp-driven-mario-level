@@ -50,8 +50,8 @@ def _renderer():
 def _draw_level_image(canvas: Image.Image, left: int, top: int, level: LevelObservation,
                       channels: dict, tile_size: int) -> None:
     renderer = _renderer()
-    tiles, _ = renderer.decode_encoding(level.encoding, channels=channels)
-    canvas.paste(renderer.level_to_image(tiles), (left, top))
+    tiles, path_mask = renderer.decode_encoding(level.encoding, channels=channels)
+    canvas.paste(renderer.level_to_image(tiles, path_mask), (left, top))
     draw = ImageDraw.Draw(canvas)
     windows = sorted({(maximum.input_columns, maximum.input_rows) for maximum in level.maxima})
     for index, (columns, rows) in enumerate(windows):
