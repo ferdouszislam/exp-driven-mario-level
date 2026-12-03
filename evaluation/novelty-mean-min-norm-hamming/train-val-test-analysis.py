@@ -9,6 +9,10 @@ sys.path.insert(0, str(HERE.parent))
 from split_charts import read_split_summaries, run_analysis
 
 
+# Two ground rows and 14 empty rows differ from the closest default training grid at 116 tiles.
+FLAT_LEVEL_NOVELTY = 116 / (16 * 176)
+
+
 def load_metrics(model_dir: Path) -> dict[str, tuple[float]] | None:
     summaries = read_split_summaries(model_dir)
     if summaries is None:
@@ -31,4 +35,5 @@ if __name__ == "__main__":
         limits=(0, 1),
         value_format=".5f",
         load_metrics=load_metrics,
+        reference_line=(FLAT_LEVEL_NOVELTY, f"Flat level ({FLAT_LEVEL_NOVELTY:.6f})"),
     ))

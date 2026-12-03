@@ -45,3 +45,5 @@ distance from `summary.json` in each of `train_set/`, `validation_set/`, and
 `test_set/`. These folders can be directly under `results/<model-name>/` or
 inside its `generated-ranked/` folder. Each model with all three splits gets
 a bar chart on the 0–1 novelty scale at `results/<model-name>/train-val-test-analysis.png`.
+The dashed reference line marks the flat level with two ground rows and 14 empty
+rows. Its novelty against the default training set is `116 / 2816 ≈ 0.041193`.

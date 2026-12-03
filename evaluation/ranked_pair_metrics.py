@@ -14,9 +14,8 @@ from terrain_metrics import score_level
 
 
 METRICS = ("linearity", "leniency", "player_y_mean", "player_y_std")
-CSV_FIELDS = ("instance_id", "a_encoding", "a_prime_encoding") + tuple(
-    f"{side}_{metric}" for side in ("a", "a_prime") for metric in METRICS
-)
+PAIR_FILES = {"a": "A.npy", "a_prime": "A_prime_generated.npy"}
+TRIPLET_FILES = {**PAIR_FILES, "b": "B.npy"}
 
 
 def is_local_name(name: object) -> bool:
@@ -36,7 +35,7 @@ def score_level_metrics(path: Path, channels: Path) -> dict[str, float | None]:
     }
 
 
-def score_pairs(split_dir: Path, manifest: dict) -> list[dict]:
+def score_pairs(split_dir: Path, manifest: dict, *, include_b: bool = False) -> list[dict]:
     samples = manifest.get("samples")
     if not isinstance(samples, list) or manifest.get("sample_count", len(samples)) != len(samples):
         raise ValueError(f"Invalid samples list or sample count in {split_dir / 'samples.json'}")
@@ -48,6 +47,7 @@ def score_pairs(split_dir: Path, manifest: dict) -> list[dict]:
     if not channels.is_file():
         raise ValueError(f"Missing channel codebook: {channels}")
 
+    level_files = TRIPLET_FILES if include_b else PAIR_FILES
     rows = []
     seen = set()
     for sample in samples:
@@ -55,19 +55,20 @@ def score_pairs(split_dir: Path, manifest: dict) -> list[dict]:
         if not is_local_name(instance_id) or instance_id in seen:
             raise ValueError(f"Invalid or duplicate comparison ID in {split_dir / 'samples.json'}: {instance_id!r}")
         seen.add(instance_id)
-        a_encoding = f"{instance_id}/A.npy"
-        a_prime_encoding = f"{instance_id}/A_prime_generated.npy"
+        encodings = {side: f"{instance_id}/{filename}" for side, filename in level_files.items()}
+        a_prime_encoding = encodings["a_prime"]
         if sample.get("generated_encoding") != a_prime_encoding:
             raise ValueError(f"Expected generated encoding {a_prime_encoding} in {split_dir / 'samples.json'}")
-        row = {"instance_id": instance_id, "a_encoding": a_encoding, "a_prime_encoding": a_prime_encoding}
-        for side, filename in (("a", a_encoding), ("a_prime", a_prime_encoding)):
+        row = {"instance_id": instance_id}
+        for side, filename in encodings.items():
+            row[f"{side}_encoding"] = filename
             scores = score_level_metrics(split_dir / filename, channels)
             row.update({f"{side}_{metric}": value for metric, value in scores.items()})
         rows.append(row)
     return rows
 
 
-def read_ranked_scores(split_dir: Path) -> tuple[list[dict], dict]:
+def read_ranked_scores(split_dir: Path, *, include_b: bool = False) -> tuple[list[dict], dict]:
     """Return metric rows and their provenance for one three-level collection split."""
     split_dir = split_dir.resolve()
     manifest_path = split_dir / "samples.json"
@@ -78,7 +79,7 @@ def read_ranked_scores(split_dir: Path) -> tuple[list[dict], dict]:
             or not manifest.get("split") or manifest["split"] == "generated"):
         raise ValueError(f"Expected a ranked three-level collection manifest: {manifest_path}")
 
-    rows = score_pairs(split_dir, manifest)
+    rows = score_pairs(split_dir, manifest, include_b=include_b)
     input_reference = split_dir.relative_to(REPO_ROOT) if split_dir.is_relative_to(REPO_ROOT) else split_dir
     metadata = {
         "input_dir": input_reference.as_posix(),
@@ -90,9 +91,15 @@ def read_ranked_scores(split_dir: Path) -> tuple[list[dict], dict]:
     return rows, metadata
 
 
-def write_pair_csv(path: Path, rows: list[dict]) -> None:
+def write_pair_csv(path: Path, rows: list[dict], *, include_b: bool = False) -> None:
+    sides = TRIPLET_FILES if include_b else PAIR_FILES
+    fields = (
+        "instance_id",
+        *(f"{side}_encoding" for side in sides),
+        *(f"{side}_{metric}" for side in sides for metric in METRICS),
+    )
     with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=CSV_FIELDS, lineterminator="\n")
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 

@@ -40,6 +40,7 @@ def save_chart(
     ylabel: str,
     limits: tuple[float, float],
     value_format: str,
+    reference_line: tuple[float, str] | None = None,
 ) -> Path:
     figure = Figure(figsize=(max(6, 2.3 * len(metric_labels)), 4.5), layout="constrained")
     figure.suptitle(title, fontsize=16, fontweight="bold")
@@ -75,11 +76,16 @@ def save_chart(
                 fontsize=8.5,
             )
 
+    if reference_line is not None:
+        value, label = reference_line
+        axis.axhline(value, color="#513c79", linestyle="--", linewidth=1.25, label=label, zorder=2.5)
+
     padding = (upper - lower) * 0.08
     axis.set_ylim(lower - padding if lower < 0 else lower, upper + padding)
     axis.set_xticks(positions, metric_labels)
     axis.set_xlim(-0.5, len(metric_labels) - 0.5)
-    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncols=3, frameon=False)
+    legend_columns = 4 if reference_line is not None else 3
+    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncols=legend_columns, frameon=False)
 
     output = model_dir / CHART_NAME
     with TemporaryDirectory(dir=model_dir, prefix=".split-chart-") as temporary_dir:
@@ -98,6 +104,7 @@ def run_analysis(
     limits: tuple[float, float],
     value_format: str,
     load_metrics: Callable[[Path], SplitMetrics | None],
+    reference_line: tuple[float, str] | None = None,
 ) -> int:
     failed = False
     for model_dir in sorted(results_dir.iterdir()):
@@ -116,6 +123,7 @@ def run_analysis(
                 ylabel=ylabel,
                 limits=limits,
                 value_format=value_format,
+                reference_line=reference_line,
             )
         except (OSError, KeyError, TypeError, ValueError) as error:
             failed = True
