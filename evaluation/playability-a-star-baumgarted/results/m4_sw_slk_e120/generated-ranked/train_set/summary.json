@@ -1,0 +1,16 @@
+{
+  "input_dir": "generate-ranked/results/generated-levels/m4_sw_slk_e120/train_set",
+  "epoch": "train_set",
+  "agent": "agents.robinBaumgarten.Agent",
+  "in_game_seconds": 60,
+  "mario_start_mode": "small",
+  "flat_columns_each_end": 8,
+  "overall": {
+    "levels": 230,
+    "wins": 229,
+    "losses": 1,
+    "timeouts": 0,
+    "playability": 0.9956521739130435,
+    "playability_percent": 99.56521739130434
+  }
+}

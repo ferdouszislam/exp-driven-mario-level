@@ -1,0 +1,11 @@
+{
+  "input_dir": "generate-ranked/results/generated-levels/m3_sw_sfk_e79/test_set",
+  "epoch": "test_set",
+  "dataset": "datasets/fun-study-dataset-analysis/preprocessed_dataset",
+  "training_split_file": null,
+  "overall": {
+    "generated_levels": 68,
+    "training_levels": 464,
+    "mean_min_normalized_hamming_distance": 0.06549757687165775
+  }
+}

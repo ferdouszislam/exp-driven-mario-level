@@ -1,0 +1,16 @@
+{
+  "input_dir": "generate-ranked/results/generated-levels/m4_sw_sfk_e80/validation_set",
+  "epoch": "validation_set",
+  "agent": "agents.robinBaumgarten.Agent",
+  "in_game_seconds": 60,
+  "mario_start_mode": "small",
+  "flat_columns_each_end": 8,
+  "overall": {
+    "levels": 52,
+    "wins": 52,
+    "losses": 0,
+    "timeouts": 0,
+    "playability": 1.0,
+    "playability_percent": 100.0
+  }
+}

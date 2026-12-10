@@ -1,0 +1,16 @@
+{
+  "input_dir": "generate-ranked/results/generated-levels/m4_sw_slk_e120/validation_set",
+  "epoch": "validation_set",
+  "agent": "agents.robinBaumgarten.Agent",
+  "in_game_seconds": 60,
+  "mario_start_mode": "small",
+  "flat_columns_each_end": 8,
+  "overall": {
+    "levels": 56,
+    "wins": 55,
+    "losses": 1,
+    "timeouts": 0,
+    "playability": 0.9821428571428571,
+    "playability_percent": 98.21428571428571
+  }
+}

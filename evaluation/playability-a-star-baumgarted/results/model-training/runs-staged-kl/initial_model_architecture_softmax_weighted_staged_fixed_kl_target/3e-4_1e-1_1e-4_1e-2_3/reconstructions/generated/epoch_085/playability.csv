@@ -1,6 +1,0 @@
-epoch,sample,status,cleared,engine_completion,farthest_x_px,generated_progress
-epoch_085,01_generated.npy,WIN,1,1.0,3056.0,1.0
-epoch_085,02_generated.npy,WIN,1,1.0,3056.0,1.0
-epoch_085,03_generated.npy,WIN,1,1.0,3056.0,1.0
-epoch_085,04_generated.npy,WIN,1,1.0,3056.0,1.0
-epoch_085,05_generated.npy,LOSE,0,0.26014397,795.0,0.23686079545454544
