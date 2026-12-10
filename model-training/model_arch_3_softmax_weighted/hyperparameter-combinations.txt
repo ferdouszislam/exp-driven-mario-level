@@ -1,0 +1,5 @@
+# Add one complete combination per line in this column order:
+# learning_rate, lambda_rec, lambda_kl, lambda_rank, background_error_weight
+# background_error_weight must be at least 1. A value of 1 disables the extra penalty.
+# Only the listed combinations are trained, in file order.
+# Blank lines and comments are allowed.
