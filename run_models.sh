@@ -3,7 +3,7 @@
 #SBATCH --gpus=h100:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
-#SBATCH --time=00:30:00
+#SBATCH --time=00:05:00
 #SBATCH --array=0-6
 #SBATCH --job-name=mario_vae_arr
 #SBATCH --output=logs/%x-%A_%a.out
@@ -15,12 +15,12 @@ source ~/ENV/bin/activate
 cd ~/scratch/exp-driven-mario-level
 
 SCRIPTS=(
-    "model-training/model_arch_3_softmax_weighted/train.py --output-dir model-training/runs/model_arch_3_softmax_weighted"
-    "model-training/model_arch_4_softmax_weighted/train.py --output-dir model-training/runs/model_arch_4_softmax_weighted"
-    "model-training/model_arch_3_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/runs/model_arch_3_softmax_weighted_staged_fixed_kl"
-    "model-training/model_arch_4_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/runs/model_arch_4_softmax_weighted_staged_fixed_kl"
-    "model-training/model_arch_3_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/runs/model_arch_3_softmax_weighted_staged_linear_kl"
-    "model-training/model_arch_4_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/runs/model_arch_4_softmax_weighted_staged_linear_kl"
+    "model-training/model_arch_3_softmax_weighted/train.py --output-dir model-training/runs_final_target/model_arch_3_softmax_weighted --checkpoint-start-epoch 20 --checkpoint-end-epoch 20"
+    "model-training/model_arch_3_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/runs_final_target/model_arch_3_softmax_weighted_staged_fixed_kl --checkpoint-start-epoch 79 --checkpoint-end-epoch 79"
+    "model-training/model_arch_3_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/runs_final_target/model_arch_3_softmax_weighted_staged_linear_kl --checkpoint-start-epoch 121 --checkpoint-end-epoch 121"
+    "model-training/model_arch_4_softmax_weighted/train.py --output-dir model-training/runs_final_target/model_arch_4_softmax_weighted --checkpoint-start-epoch 81 --checkpoint-end-epoch 81"
+    "model-training/model_arch_4_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/runs_final_target/model_arch_4_softmax_weighted_staged_fixed_kl --checkpoint-start-epoch 80 --checkpoint-end-epoch 80"
+    "model-training/model_arch_4_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/runs_final_target/model_arch_4_softmax_weighted_staged_linear_kl --checkpoint-start-epoch 120 --checkpoint-end-epoch 120"
 )
 
 CURRENT_SCRIPT=${SCRIPTS[$SLURM_ARRAY_TASK_ID]}
