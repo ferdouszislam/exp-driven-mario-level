@@ -3,3 +3,5 @@
 # background_error_weight must be at least 1. A value of 1 disables the extra penalty.
 # Only the listed combinations are trained, in file order.
 # Blank lines and comments are allowed.
+
+7e-5, 0.1, 1e-4, 0.01, 3

@@ -13,8 +13,12 @@ LEVEL_COUNT=1000
 # List checkpoint paths relative to the repository root or as absolute paths.
 # Each results folder uses the checkpoint's filename without the .pt suffix.
 CHECKPOINTS=(
-    "checkpoints/m0_epoch_085.pt"
-    "checkpoints/m2_epoch_085.pt"
+    "selected-models/m3_sw_e20.pt"
+    "selected-models/m3_sw_sfk_e79.pt"
+    "selected-models/m3_sw_slk_e121.pt"
+    "selected-models/m4_sw_e81.pt"
+    "selected-models/m4_sw_sfk_e80.pt"
+    "selected-models/m4_sw_slk_e120.pt"
 )
 
 fail() {
@@ -66,10 +70,10 @@ for index in "${!CHECKPOINTS[@]}"; do
     output_name=${output_names[index]}
     checkpoint_number=$(( checkpoint_number + 1 ))
 
-    printf '\n[%s/%s] %s\n' "$checkpoint_number" "$checkpoint_count" "$output_name"
-    printf 'Generating %s unranked levels from %s\n' "$LEVEL_COUNT" "$checkpoint"
-    python -u generate-unranked/generate_unranked.py \
-        --checkpoint="$checkpoint" --count="$LEVEL_COUNT" --output-name="$output_name" --device cuda
+    # printf '\n[%s/%s] %s\n' "$checkpoint_number" "$checkpoint_count" "$output_name"
+    # printf 'Generating %s unranked levels from %s\n' "$LEVEL_COUNT" "$checkpoint"
+    # python -u generate-unranked/generate_unranked.py \
+    #     --checkpoint="$checkpoint" --count="$LEVEL_COUNT" --output-name="$output_name" --device cuda
 
     printf 'Running accuracy-f1\n'
     python -u evaluation/accuracy-f1/evaluate.py --output-name="$output_name" --device cuda -- "$checkpoint"
