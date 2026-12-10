@@ -24,6 +24,7 @@ fail() {
 
 [[ -f generate-unranked/generate_unranked.py ]] || fail "Submit run_evaluations.sh from the repository root."
 [[ -f evaluation/accuracy-f1/evaluate.py ]] || fail "Missing evaluator evaluation/accuracy-f1/evaluate.py"
+[[ -f evaluation/cnn-observe/evaluate.py ]] || fail "Missing evaluator evaluation/cnn-observe/evaluate.py"
 [[ -f generate-ranked/generate_ranked.py ]] || fail "Missing generator generate-ranked/generate_ranked.py"
 
 checkpoint_count=${#CHECKPOINTS[@]}
@@ -72,6 +73,9 @@ for index in "${!CHECKPOINTS[@]}"; do
 
     printf 'Running accuracy-f1\n'
     python -u evaluation/accuracy-f1/evaluate.py --output-name="$output_name" --device cuda -- "$checkpoint"
+
+    printf 'Running cnn-observe\n'
+    python -u evaluation/cnn-observe/evaluate.py --output-name="$output_name" -- "$checkpoint"
 
     printf 'Generating ranked levels from %s\n' "$checkpoint"
     python -u generate-ranked/generate_ranked.py \
