@@ -7,11 +7,11 @@ When present, `samples.json` identifies which arrays and codebook to use.
 ```bash
 .venv/bin/python evaluation/novelty-mean-min-norm-hamming/evaluate.py \
   path/to/generated/epoch_085 \
-  --output-name epoch_085
+  --output-name experiments/epoch_085
 ```
 
-`--output-name epoch_085` saves to `results/epoch_085/` under this evaluator.
-The argument takes a single folder name. By default, results go to
+`--output-name` takes a folder path relative to this evaluator's `results/`.
+The example saves to `results/experiments/epoch_085/`. By default, results go to
 `results/<input-folder-name>-<path-hash>/`. The 12-character hash comes from the
 resolved input path, using a project-relative path for folders inside the
 project.
@@ -31,3 +31,19 @@ default. Use `--dataset` to point to a different location for the export.
   and `overall.mean_min_normalized_hamming_distance` on a 0–1 scale.
 
 See [EXPLAIN.md](EXPLAIN.md) for the calculation.
+
+## Compare train, validation, and test scores
+
+From the repository root, run the chart script with the project Python environment.
+
+```bash
+.venv/bin/python evaluation/novelty-mean-min-norm-hamming/train-val-test-analysis.py
+```
+
+The script takes no arguments. It reads the saved mean minimum normalized Hamming
+distance from `summary.json` in each of `train_set/`, `validation_set/`, and
+`test_set/`. These folders can be directly under `results/<model-name>/` or
+inside its `generated-ranked/` folder. Each model with all three splits gets
+a bar chart on the 0–1 novelty scale at `results/<model-name>/train-val-test-analysis.png`.
+The dashed reference line marks the flat level with two ground rows and 14 empty
+rows. Its novelty against the default training set is `116 / 2816 ≈ 0.041193`.

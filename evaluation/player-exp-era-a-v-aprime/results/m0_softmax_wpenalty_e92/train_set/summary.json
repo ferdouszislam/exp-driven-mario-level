@@ -1,0 +1,35 @@
+{
+  "input_dir": "generate-ranked/results/three-level-collections/m0_softmax_wpenalty_e92/train_set",
+  "checkpoint": "selected-models/m0_softmax_wpenalty_e92.pt",
+  "split": "train_set",
+  "pair_count": 232,
+  "failed_sample_count": 0,
+  "plots": {
+    "linearity_leniency": {
+      "x_metric": "linearity",
+      "y_metric": "leniency",
+      "bins_per_axis": 20,
+      "a": {
+        "plotted_levels": 232,
+        "omitted_levels": 0
+      },
+      "a_prime": {
+        "plotted_levels": 232,
+        "omitted_levels": 0
+      }
+    },
+    "player_y_mean_std": {
+      "x_metric": "player_y_mean",
+      "y_metric": "player_y_std",
+      "bins_per_axis": 20,
+      "a": {
+        "plotted_levels": 232,
+        "omitted_levels": 0
+      },
+      "a_prime": {
+        "plotted_levels": 232,
+        "omitted_levels": 0
+      }
+    }
+  }
+}

@@ -9,16 +9,18 @@ epoch_dir='model-training/runs-staged-kl/initial_model_architecture_softmax_weig
 
 Pass one generated epoch directory, such as `generated/epoch_085`. The expected files are `*_generated.npy` and `channels.json` in that directory. When available, `samples.json` identifies the arrays and their channel codebook. See the [generation guide](../../model-training/RECONSTRUCTION_AND_GENERATION.md).
 
-The script uses `JAVA_HOME/bin/java` when `JAVA_HOME` is set and looks up `java` on `PATH` otherwise. You can explicitly select the JDK and name the results folder.
+The script uses the VS Code Java extension's bundled JDK when it is available,
+then falls back to `java` on `PATH`. Set `JAVA_HOME` or pass `--java` to override
+the default. If you set both, `--java` takes precedence.
 
 ```bash
 .venv/bin/python evaluation/playability-a-star-baumgarted/evaluate.py "$epoch_dir" \
   --java /path/to/jdk/bin/java \
-  --output-name epoch_085
+  --output-name experiments/epoch_085
 ```
 
-`--output-name epoch_085` saves to `results/epoch_085/` under this evaluator.
-The argument takes a single folder name. By default, results go to
+`--output-name` takes a folder path relative to this evaluator's `results/`.
+The example saves to `results/experiments/epoch_085/`. By default, results go to
 `results/<input-folder-name>-<path-hash>/`. The 12-character hash comes from the
 resolved input path, using a project-relative path for folders inside the
 project.
@@ -29,3 +31,17 @@ The CLI prints each level's outcome as the agent finishes it, followed by the pe
 - `summary.json` contains the `epoch`, evaluation settings, and level, win, loss, and timeout counts. It records the fraction of all samples cleared in `overall.playability` (0–1) and the percentage in `overall.playability_percent` (0–100).
 
 See [EXPLAIN.md](EXPLAIN.md) for the metric, input padding, and references.
+
+## Compare train, validation, and test scores
+
+From the repository root, run the chart script with the project Python environment.
+
+```bash
+.venv/bin/python evaluation/playability-a-star-baumgarted/train-val-test-analysis.py
+```
+
+The script takes no arguments. It reads `overall.playability_percent` from the
+saved `summary.json` in each of `train_set/`, `validation_set/`, and `test_set/`.
+These folders can be directly under `results/<model-name>/` or inside its
+`generated-ranked/` folder. Each model with all three splits gets a bar chart at
+`results/<model-name>/train-val-test-analysis.png`.

@@ -1,0 +1,29 @@
+{
+  "input_dir": "generate-ranked/results/three-level-collections/m2_softmax_wpenalty_staged_linear_kl_e124/validation_set",
+  "checkpoint": "selected-models/m2_softmax_wpenalty_staged_linear_kl_e124.pt",
+  "split": "validation_set",
+  "pair_count": 58,
+  "failed_sample_count": 0,
+  "pearson_correlations": {
+    "linearity": {
+      "pearson_r": 0.14488561020020144,
+      "pair_count": 58,
+      "status": "defined"
+    },
+    "leniency": {
+      "pearson_r": 0.10835521255026952,
+      "pair_count": 58,
+      "status": "defined"
+    },
+    "player_y_mean": {
+      "pearson_r": 0.04410989944232646,
+      "pair_count": 58,
+      "status": "defined"
+    },
+    "player_y_std": {
+      "pearson_r": 0.10361820401989628,
+      "pair_count": 58,
+      "status": "defined"
+    }
+  }
+}

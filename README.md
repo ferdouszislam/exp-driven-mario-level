@@ -57,4 +57,5 @@ Training outputs normally appear in each model folder's `runs/`, with analysis r
 | Compare completed experiments | [Saved-run analysis](model-training/ANALYZE_RUNS.md) |
 | Reconstruct inputs or generate new levels | [Reconstruction and generation](model-training/RECONSTRUCTION_AND_GENERATION.md) |
 | Score a checkpoint on all three splits | [Fun preference accuracy and F1](evaluation/accuracy-f1/README.md) |
+| Inspect a checkpoint's strongest first-convolution responses | [First convolution observations](evaluation/cnn-observe/README.md) |
 | Read the research plan | [Project proposal](model-training/player-exp-pairwise-cnn-vae-pcgml-proposal.pdf) |

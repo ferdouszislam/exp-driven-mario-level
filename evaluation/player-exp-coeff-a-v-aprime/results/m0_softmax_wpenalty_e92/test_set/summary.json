@@ -1,0 +1,29 @@
+{
+  "input_dir": "generate-ranked/results/three-level-collections/m0_softmax_wpenalty_e92/test_set",
+  "checkpoint": "selected-models/m0_softmax_wpenalty_e92.pt",
+  "split": "test_set",
+  "pair_count": 73,
+  "failed_sample_count": 0,
+  "pearson_correlations": {
+    "linearity": {
+      "pearson_r": -0.017500861329115755,
+      "pair_count": 73,
+      "status": "defined"
+    },
+    "leniency": {
+      "pearson_r": 0.06911653750633916,
+      "pair_count": 73,
+      "status": "defined"
+    },
+    "player_y_mean": {
+      "pearson_r": 0.04685730592806417,
+      "pair_count": 73,
+      "status": "defined"
+    },
+    "player_y_std": {
+      "pearson_r": 0.08841567678612047,
+      "pair_count": 73,
+      "status": "defined"
+    }
+  }
+}

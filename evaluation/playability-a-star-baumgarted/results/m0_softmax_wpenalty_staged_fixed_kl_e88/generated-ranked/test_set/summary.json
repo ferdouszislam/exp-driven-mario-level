@@ -1,0 +1,16 @@
+{
+  "input_dir": "generate-ranked/results/generated-levels/m0_softmax_wpenalty_staged_fixed_kl_e88/test_set",
+  "epoch": "test_set",
+  "agent": "agents.robinBaumgarten.Agent",
+  "in_game_seconds": 60,
+  "mario_start_mode": "small",
+  "flat_columns_each_end": 8,
+  "overall": {
+    "levels": 73,
+    "wins": 72,
+    "losses": 1,
+    "timeouts": 0,
+    "playability": 0.9863013698630136,
+    "playability_percent": 98.63013698630137
+  }
+}

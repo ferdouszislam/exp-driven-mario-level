@@ -26,8 +26,7 @@ SUPPORTED_TILES = set("XS-%tToQ@UL12gkrKRy#|")
 PIPE_TILES = {"t", "T"}
 
 
-def _channel_symbols(channels_path: str | Path) -> tuple[list[str], int | None]:
-    schema = json.loads(Path(channels_path).read_text(encoding="utf-8"))
+def _channel_symbols(schema: dict) -> tuple[list[str], int | None]:
     if schema.get("axis_order", ["channel", "row", "column"]) != ["channel", "row", "column"]:
         raise ValueError("Only channel-first encodings (channel, row, column) are supported")
     entries = sorted(schema["channels"], key=lambda item: item["index"])
@@ -42,14 +41,18 @@ def _channel_symbols(channels_path: str | Path) -> tuple[list[str], int | None]:
     return symbols, path_index
 
 
-def decode_encoding(encoding: np.ndarray, *, channels_path: str | Path = DEFAULT_CHANNELS
-                    ) -> tuple[np.ndarray, np.ndarray]:
+def decode_encoding(
+    encoding: np.ndarray, *, channels_path: str | Path = DEFAULT_CHANNELS, channels: dict | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Return literal HxW tile characters and a boolean HxW path mask.
 
     Accept strict binary tile-only one-hot arrays (21,H,W) or merged tile/path
     arrays (22,H,W). Tile channels are decoded separately from the path channel.
+    A supplied channel codebook takes precedence over channels_path.
     """
-    symbols, path_index = _channel_symbols(channels_path)
+    if channels is None:
+        channels = json.loads(Path(channels_path).read_text(encoding="utf-8"))
+    symbols, path_index = _channel_symbols(channels)
     values = np.asarray(encoding)
     tile_count = len(symbols)
     if values.ndim != 3 or values.shape[1] < 1 or values.shape[2] < 1:

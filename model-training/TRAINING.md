@@ -16,6 +16,8 @@ Each architecture has a dedicated, independently runnable pipeline folder:
 | [initial_model_architecture_softmax_weighted/](initial_model_architecture_softmax_weighted/README.md) | [initial_model_architecture_softmax.md](initial_model_architecture_softmax.md) | Initial architecture with conditional tile CE weighting |
 | [model_arch_1_softmax_weighted/](model_arch_1_softmax_weighted/README.md) | [model_arch_1_softmax.md](model_arch_1_softmax.md) | Architecture 1 with conditional tile CE weighting |
 | [model_arch_2_softmax_weighted/](model_arch_2_softmax_weighted/README.md) | [model_arch_2_softmax.md](model_arch_2_softmax.md) | Architecture 2 with conditional tile CE weighting |
+| [model_arch_3_softmax_weighted/](model_arch_3_softmax_weighted/) | [model_arch3.md](model_arch3.md) | BatchNorm2d and ReLU with zero dropout |
+| [model_arch_4_softmax_weighted/](model_arch_4_softmax_weighted/) | [model_arch_4.md](model_arch_4.md) | BatchNorm2d and ReLU with 0.2 dropout after both hidden FC activations |
 
 Choose the folder for the model you want to train. Each contains its own `model.py`, `train.py`, and editable `hyperparameter-combinations.txt`. Running its `train.py` selects that architecture. Default training outputs go into that folder's `runs/`.
 
@@ -23,7 +25,7 @@ Architecture-agnostic utilities live once in `model-training/`: [data.py](data.p
 
 The original three pipelines implement the joint training stage of the [project proposal](player-exp-pairwise-cnn-vae-pcgml-proposal.pdf). Their `_softmax` variants change the reconstruction output interpretation and loss as described in section 6. Six additional `_weighted` variants impose a larger tile loss for wrongly predicting ground or air at a cell with another true tile type. All twelve share the saved dataset and training conventions described below. Each has a shared encoder and decoder for the two playthroughs and a classifier that predicts whether the first playthrough is preferred to the second.
 
-The workflow reads explicit training rows from the selected folder's `hyperparameter-combinations.txt`. Each data row specifies one complete run. The default is **100 epochs of joint training per combination**. Weighted softmax M0 and M2 also offer [150-epoch staged training](#staged-training-for-weighted-m0-and-m2). Every epoch records fitting and validation measurements, and each combination produces curves for losses, overall accuracy, and normalized tile Hamming distance. You choose a combination and epoch from those records. Each experiment starts with a fresh model and uses the same saved `train_set` and `validation_set` assignments. Supplying one or more pairs of checkpoint-range bounds enables model saving. Run `generate_levels.py` after training to reconstruct five fitting and five validation inputs and generate five new levels for every saved checkpoint.
+The workflow reads explicit training rows from the selected folder's `hyperparameter-combinations.txt`. Each data row specifies one complete run. The default is **100 epochs of joint training per combination**. Weighted softmax M0 and M2 also offer [150-epoch staged training](#staged-training-for-weighted-m0-and-m2). [Weighted softmax M3 and M4](#weighted-softmax-m3-and-m4) each offer joint training and both staged schedules. Every epoch records fitting and validation measurements, and each combination produces curves for losses, overall accuracy, and normalized tile Hamming distance. You choose a combination and epoch from those records. Each experiment starts with a fresh model and uses the same saved `train_set` and `validation_set` assignments. Supplying one or more pairs of checkpoint-range bounds enables model saving. Run `generate_levels.py` after training to reconstruct five fitting and five validation inputs and generate five new levels for every saved checkpoint.
 
 ## 1. Setup and commands
 
@@ -111,7 +113,7 @@ To save two separate ranges, repeat the start and end flags:
   --output-dir runs/comparison_two_ranges
 ```
 
-This saves **22 checkpoints per listed combination**, covering epochs 10–20 and 50–60 inclusive. Epochs between the ranges still train and produce measurements. You can also supply the same ranges as `--checkpoint-start-epoch 10 50 --checkpoint-end-epoch 20 60`. Starts and ends are paired by position: the first start with the first end, then the second start with the second end. All twelve model-training pipelines accept both forms and the original single-range form. Overlapping ranges save each epoch only once.
+This saves **22 checkpoints per listed combination**, covering epochs 10–20 and 50–60 inclusive. Epochs between the ranges still train and produce measurements. You can also supply the same ranges as `--checkpoint-start-epoch 10 50 --checkpoint-end-epoch 20 60`. Starts and ends are paired by position: the first start with the first end, then the second start with the second end. All model-training pipelines accept both forms and the original single-range form. Overlapping ranges save each epoch only once.
 
 Each output directory must be new or empty. Omit `--output-dir` to create a new UTC-timestamped directory under the selected model folder's `runs/`. The script rejects output inside the input dataset. Explicit relative paths, including `--output-dir` and `--hyperparameters-file`, resolve from your current working directory. Default dataset, hyperparameter, and run paths resolve from the selected script's location. View all flags or analyze completed runs with
 
@@ -162,6 +164,31 @@ Each trainer reads the five-column hyperparameter file beside its `train.py` and
 Run configurations record the training mode and the lengths of the VAE-only phase and KL warm-up. Epoch histories, metrics CSVs, and checkpoints record `training_phase`, `effective_lambda_kl`, and `effective_lambda_rank`. VAE-only epochs report reconstruction and KL metrics. Ranking fields are omitted from their JSON measurements and are blank in CSV. Saved-run rankings use the joint epochs.
 
 Default outputs go under `runs/<UTC-timestamp>/` inside the selected staged pipeline folder. Use `--output-dir` to choose a new or empty output directory.
+
+### Weighted softmax M3 and M4
+
+| Schedule | Architecture 3 | Architecture 4 |
+|---|---|---|
+| Joint, 100 epochs | [model_arch_3_softmax_weighted](model_arch_3_softmax_weighted/) | [model_arch_4_softmax_weighted](model_arch_4_softmax_weighted/) |
+| Staged, fixed KL, 150 epochs | [model_arch_3_softmax_weighted_staged_fixed_kl](model_arch_3_softmax_weighted_staged_fixed_kl/) | [model_arch_4_softmax_weighted_staged_fixed_kl](model_arch_4_softmax_weighted_staged_fixed_kl/) |
+| Staged, linear KL warm-up, 150 epochs | [model_arch_3_softmax_weighted_staged_linear_kl](model_arch_3_softmax_weighted_staged_linear_kl/) | [model_arch_4_softmax_weighted_staged_linear_kl](model_arch_4_softmax_weighted_staged_linear_kl/) |
+
+Both architectures preserve the initial CNN-VAE's encoder and decoder dimensions, convolution settings, and latent size. They use `BatchNorm2d` after all four encoder convolutions and the first three decoder transposed convolutions, with ReLU as the hidden activation. The FC tail takes 64 concatenated latent features through hidden layers of 64 and 32 units and produces one raw preference logit. M3 uses no dropout. M4 uses dropout with probability 0.2 after each of its two hidden FC activations. All six pipelines use background-error-weighted tile cross-entropy and independent path BCE.
+
+The joint trainers use reconstruction, KL, and ranking loss from epoch 1. The staged trainers train the VAE alone in epochs 1–75, then train it jointly with the FC tail in epochs 76–150. With a custom `--epochs`, the VAE-only phase uses half the total rounded down and joint training takes the remaining epochs. The fixed-KL trainers use the row's `lambda_kl` throughout. The linear schedule dedicates two thirds of the VAE-only epochs, rounded down with a minimum of one epoch, to warm-up. At the default budget it rises from zero at epoch 1 to the row's `lambda_kl` at epoch 50 and holds there for the remaining epochs. With a one-epoch warm-up, the target takes effect at epoch 2.
+
+Before running a trainer, add at least one complete row to its local `hyperparameter-combinations.txt` template or pass a populated file with `--hyperparameters-file`. Each row uses this column order.
+
+```text
+learning_rate, lambda_rec, lambda_kl, lambda_rank, background_error_weight
+```
+
+Run the chosen folder's `train.py` with the root environment. This example runs from the repository root and saves checkpoints at the end of each phase.
+
+```bash
+.venv/bin/python model-training/model_arch_3_softmax_weighted_staged_linear_kl/train.py \
+  --checkpoint-start-epoch 75 150 --checkpoint-end-epoch 75 150
+```
 
 ## 2. Inputs and training/validation data access
 
@@ -472,7 +499,7 @@ To process one combination's checkpoint folder, use `--checkpoints-dir` instead.
 
 Add `--output-dir PATH` to choose where results are saved. With `--checkpoints-dir`, that directory directly contains `train/`, `validation/`, `generated/`, and `index.json`. Recursive searches preserve each combination's path relative to the search root beneath `PATH`, keeping matching epoch names separate. Relative output paths resolve from your current working directory.
 
-The script identifies the correct model among all twelve pipelines using the checkpoint's architecture metadata and strictly restores its saved model weights. It reads the dataset location from the checkpoint configuration. If the dataset moved, for example after downloading results from a cluster, point to the current preprocessed dataset root:
+The script identifies the correct model using the checkpoint's architecture metadata and strictly restores its saved model weights. It reads the dataset location from the checkpoint configuration. If the dataset moved, for example after downloading results from a cluster, point to the current preprocessed dataset root:
 
 ```bash
 .venv/bin/python model-training/generate_levels.py \

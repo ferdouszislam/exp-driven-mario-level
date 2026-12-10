@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from hashlib import sha256
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sys
 
 import numpy as np
@@ -76,31 +76,47 @@ def read_tiles(sample: Sample) -> np.ndarray:
 
 def read_tile_grid(path: Path, channels_path: Path) -> np.ndarray:
     """Decode an evaluation input with its own tile codebook."""
-    try:
-        encoding = np.load(path, allow_pickle=False)
-        tiles, _ = decode_encoding(encoding, channels_path=channels_path)
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise ValueError(f"Cannot decode {path}: {error}") from error
-    if tiles.shape != (16, 176):
-        raise ValueError(f"Expected a 16×176 tile map in {path}, got {tiles.shape}")
+    tiles, _ = read_level_grids(path, channels_path)
     return tiles
 
 
+def read_level_grids(path: Path, channels_path: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Decode the tile grid and path mask from an evaluation input."""
+    try:
+        encoding = np.load(path, allow_pickle=False)
+        tiles, path_mask = decode_encoding(encoding, channels_path=channels_path)
+    except (OSError, EOFError, ValueError, KeyError, TypeError) as error:
+        raise ValueError(f"Cannot decode {path}: {error}") from error
+    if tiles.shape != (16, 176):
+        raise ValueError(f"Expected a 16×176 tile map in {path}, got {tiles.shape}")
+    return tiles, path_mask
+
+
 def results_path(script_dir: Path, input_path: Path, output_name: str | None = None) -> Path:
-    """Choose a single folder in the evaluator's results directory."""
+    """Choose a folder relative to the evaluator's results directory."""
     if output_name is None:
         path = input_path.resolve()
         reference = path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path
         input_id = sha256(reference.as_posix().encode("utf-8")).hexdigest()[:12]
         name = path.stem if path.is_file() else path.name
-        output_name = f"{name}-{input_id}"
-    elif (
-        output_name in ("", ".", "..")
-        or any(separator in output_name for separator in ("/", "\\", "\0"))
-    ):
-        raise ValueError("--output-name must be a single folder name inside results/")
+        relative_path = Path(f"{name}-{input_id}")
+    else:
+        relative_path = Path(output_name)
+        if (
+            not relative_path.parts
+            or relative_path.anchor
+            or PureWindowsPath(output_name).is_absolute()
+            or ".." in relative_path.parts
+            or "\\" in output_name
+            or "\0" in output_name
+        ):
+            raise ValueError("--output-name must be a relative folder path inside results/ without '..' components")
 
-    destination = script_dir.resolve() / "results" / output_name
-    if destination.is_symlink():
-        raise ValueError(f"Cannot write results to a symbolic link: {destination}")
+    results_dir = script_dir.resolve() / "results"
+    destination = results_dir / relative_path
+    folder = destination
+    while folder != results_dir:
+        if folder.is_symlink():
+            raise ValueError(f"Cannot write results to a symbolic link: {folder}")
+        folder = folder.parent
     return destination
