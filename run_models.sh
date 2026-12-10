@@ -15,10 +15,12 @@ source ~/ENV/bin/activate
 cd ~/scratch/exp-driven-mario-level
 
 SCRIPTS=(
-    "model-training/initial_model_architecture_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/runs/initial_model_architecture_softmax_weighted_staged_fixed_kl_target --checkpoint-start-epoch 85 --checkpoint-end-epoch 130"
-    "model-training/initial_model_architecture_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/runs/initial_model_architecture_softmax_weighted_staged_linear_kl_target --checkpoint-start-epoch 85 --checkpoint-end-epoch 130"
-    "model-training/model_arch_2_architecture_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/runs/model_arch_2_architecture_softmax_weighted_staged_fixed_kl_target --checkpoint-start-epoch 85 --checkpoint-end-epoch 130"
-    "model-training/model_arch_2_architecture_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/runs/model_arch_2_architecture_softmax_weighted_staged_linear_kl_target --checkpoint-start-epoch 85 --checkpoint-end-epoch 130"
+    "model-training/model_arch_3_softmax_weighted/train.py --output-dir model-training/runs/model_arch_3_softmax_weighted"
+    "model-training/model_arch_4_softmax_weighted/train.py --output-dir model-training/runs/model_arch_4_softmax_weighted"
+    "model-training/model_arch_3_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/runs/model_arch_3_softmax_weighted_staged_fixed_kl"
+    "model-training/model_arch_4_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/runs/model_arch_4_softmax_weighted_staged_fixed_kl"
+    "model-training/model_arch_3_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/runs/model_arch_3_softmax_weighted_staged_linear_kl"
+    "model-training/model_arch_4_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/runs/model_arch_4_softmax_weighted_staged_linear_kl"
 )
 
 CURRENT_SCRIPT=${SCRIPTS[$SLURM_ARRAY_TASK_ID]}
