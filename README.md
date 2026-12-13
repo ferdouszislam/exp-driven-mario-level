@@ -59,6 +59,7 @@ exp-driven-mario-level/
 │   ├── player-exp-coeff-a-v-aprime/        # Paired player-experience metrics
 │   ├── player-exp-era-a-v-aprime/          # Expressive range for A and A′
 │   └── player-exp-era-a-v-aprime-v-b/      # Expressive range for A, A′, and B
+├── reports/                               # Project proposal and final report PDFs and LaTeX sources
 ├── logs/                                  # Slurm job logs
 ├── run_models.sh                          # Slurm training array for six M3/M4 pipelines
 ├── run_evaluations.sh                     # Slurm checkpoint scoring, CNN inspection, and ranked generation
@@ -90,6 +91,7 @@ Training defaults to `runs/` inside each pipeline folder. The current Slurm arra
 | Inspect a checkpoint's strongest first-convolution responses | [First convolution observations](evaluation/cnn-observe/README.md) |
 | Measure generated level properties | [Linearity and leniency](evaluation/diversity-era-linearity-leniency/README.md), [Novelty](evaluation/novelty-mean-min-norm-hamming/README.md), [A* playability](evaluation/playability-a-star-baumgarted/README.md) |
 | Compare generated levels with their source pairs | [Paired player-experience metrics](evaluation/player-exp-coeff-a-v-aprime/README.md), [A and A′ expressive range](evaluation/player-exp-era-a-v-aprime/README.md), [A, A′, and B expressive range](evaluation/player-exp-era-a-v-aprime-v-b/README.md) |
-| Read the research plan | [Project proposal](model-training/player-exp-pairwise-cnn-vae-pcgml-proposal.pdf) |
+| Read the research plan | [Project proposal PDF](reports/player-exp-pairwise-cnn-vae-pcgml-proposal.pdf), [Proposal LaTeX ZIP](reports/player-exp-pairwise-cnn-vae-pcgml-proposal.zip) |
+| Read the project findings | [Final report PDF](reports/Player_Experience_Driven_Mario_Level_Generation_using_Multi_tail_CNN_VAE.pdf), [Final report LaTeX ZIP](reports/Player_Experience_Driven_Mario_Level_Generation_using_Multi_tail_CNN_VAE.zip) |
 
 For generation and evaluation examples that take a checkpoint, use a `.pt` file from `selected-models/` or from your own training run.
