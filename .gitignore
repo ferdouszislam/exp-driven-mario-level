@@ -218,6 +218,6 @@ checkpoints/
 
 /datasets/fun-study-dataset-analysis/.git-not/
 
-*.zip
-
 *.toml
+
+/dump
