@@ -16,35 +16,37 @@ exp-driven-mario-level/
 │       ├── baseline_metrics.py             # Calculate reconstruction and ranking baselines
 │       └── tests/                          # Preprocessing and rendering checks
 ├── model-training/
-│   ├── initial_model_architecture/         # M0 base architecture
-│   ├── initial_model_architecture_softmax/
-│   ├── initial_model_architecture_weighted/
-│   ├── initial_model_architecture_softmax_weighted/
-│   ├── initial_model_architecture_softmax_weighted_staged_fixed_kl/
-│   ├── initial_model_architecture_softmax_weighted_staged_linear_kl/
-│   ├── model_arch_1/                       # M1 base architecture
-│   ├── model_arch_1_softmax/
-│   ├── model_arch_1_weighted/
-│   ├── model_arch_1_softmax_weighted/
-│   ├── model_arch_2/                       # M2 base architecture
-│   ├── model_arch_2_softmax/
-│   ├── model_arch_2_weighted/
-│   ├── model_arch_2_softmax_weighted/
-│   ├── model_arch_2_architecture_softmax_weighted_staged_fixed_kl/
-│   ├── model_arch_2_architecture_softmax_weighted_staged_linear_kl/
-│   ├── model_arch_3_softmax_weighted/      # M3 joint training
-│   ├── model_arch_3_softmax_weighted_staged_fixed_kl/
-│   ├── model_arch_3_softmax_weighted_staged_linear_kl/
-│   ├── model_arch_4_softmax_weighted/      # M4 joint training
-│   ├── model_arch_4_softmax_weighted_staged_fixed_kl/
-│   ├── model_arch_4_softmax_weighted_staged_linear_kl/
-│   ├── data.py                            # Shared dataset loading
-│   ├── plotting.py                        # Training curves
-│   ├── staged_training.py                 # Shared staged training schedules
-│   ├── analyze_runs.py                    # Compare saved experiment results
-│   ├── generate_levels.py                 # Reconstruct and generate from checkpoints
-│   ├── reconstruction_previews.py         # Shared preview helpers
-│   └── tests/                             # Model and pipeline checks
+│   ├── concat-latent-space/
+│   │   ├── initial_model_architecture/         # M0 base architecture
+│   │   ├── initial_model_architecture_softmax/
+│   │   ├── initial_model_architecture_weighted/
+│   │   ├── initial_model_architecture_softmax_weighted/
+│   │   ├── initial_model_architecture_softmax_weighted_staged_fixed_kl/
+│   │   ├── initial_model_architecture_softmax_weighted_staged_linear_kl/
+│   │   ├── model_arch_1/                       # M1 base architecture
+│   │   ├── model_arch_1_softmax/
+│   │   ├── model_arch_1_weighted/
+│   │   ├── model_arch_1_softmax_weighted/
+│   │   ├── model_arch_2/                       # M2 base architecture
+│   │   ├── model_arch_2_softmax/
+│   │   ├── model_arch_2_weighted/
+│   │   ├── model_arch_2_softmax_weighted/
+│   │   ├── model_arch_2_architecture_softmax_weighted_staged_fixed_kl/
+│   │   ├── model_arch_2_architecture_softmax_weighted_staged_linear_kl/
+│   │   ├── model_arch_3_softmax_weighted/      # M3 joint training
+│   │   ├── model_arch_3_softmax_weighted_staged_fixed_kl/
+│   │   ├── model_arch_3_softmax_weighted_staged_linear_kl/
+│   │   ├── model_arch_4_softmax_weighted/      # M4 joint training
+│   │   ├── model_arch_4_softmax_weighted_staged_fixed_kl/
+│   │   ├── model_arch_4_softmax_weighted_staged_linear_kl/
+│   │   ├── data.py                            # Shared dataset loading
+│   │   ├── plotting.py                        # Training curves
+│   │   ├── staged_training.py                 # Shared staged training schedules
+│   │   ├── analyze_runs.py                    # Compare saved experiment results
+│   │   ├── generate_levels.py                 # Reconstruct and generate from checkpoints
+│   │   ├── reconstruction_previews.py         # Shared preview helpers
+│   │   └── tests/                             # Model and pipeline checks
+│   └── rank-net/
 ├── selected-models/                       # Six selected M3/M4 checkpoints and older checkpoints in old/
 ├── generate-unranked/
 │   └── generate_unranked.py               # Sample levels from a checkpoint's latent prior
@@ -68,9 +70,9 @@ exp-driven-mario-level/
 └── LICENSE
 ```
 
-Each of the 22 training pipelines contains a `model.py`, a `train.py`, and a `hyperparameter-combinations.txt`. The `_softmax` variants use categorical tile predictions. The `_weighted` variants add tile reconstruction penalties. Staged variants use either a fixed KL weight or a linear KL warm-up. Architecture notes and shared training utilities live in `model-training/`.
+Each of the 22 training pipelines contains a `model.py`, a `train.py`, and a `hyperparameter-combinations.txt`. The `_softmax` variants use categorical tile predictions. The `_weighted` variants add tile reconstruction penalties. Staged variants use either a fixed KL weight or a linear KL warm-up. Architecture notes and shared training utilities live in `model-training/concat-latent-space/`.
 
-Training defaults to `runs/` inside each pipeline folder. The current Slurm array writes to `model-training/runs_final_target/`. Run analysis writes to `run-analysis/` beside the runs folder it reads. The standalone generators write to `results/` under `generate-unranked/` and `generate-ranked/` by default.
+Training defaults to `runs/` inside each pipeline folder. The current Slurm array writes to `model-training/concat-latent-space/runs_final_target/`. Run analysis writes to `run-analysis/` beside the runs folder it reads. The standalone generators write to `results/` under `generate-unranked/` and `generate-ranked/` by default.
 
 ## Where to start
 
@@ -80,11 +82,11 @@ Training defaults to `runs/` inside each pipeline folder. The current Slurm arra
 | Prepare training data | [Preprocessing](datasets/fun-study-dataset-analysis/PREPROCESSING.md) |
 | Visualize encoded levels and paths | [Level rendering](datasets/fun-study-dataset-analysis/ENCODING_TO_LEVEL_IMAGE.md) |
 | Review baseline measurements | [Baseline metrics](datasets/fun-study-dataset-analysis/baseline-metrics.md) |
-| Set up the environment and choose a model | [Training guide and architecture index](model-training/TRAINING.md) |
+| Set up the environment and choose a model | [Training guide and architecture index](model-training/concat-latent-space/TRAINING.md) |
 | Submit jobs and retrieve results on Compute Canada | [Cluster instructions](COMPUTE_CANADA_INSTRUCTIONS.md), [Training launcher](run_models.sh), [Evaluation launcher](run_evaluations.sh) |
-| Compare completed experiments | [Saved-run analysis](model-training/ANALYZE_RUNS.md) |
+| Compare completed experiments | [Saved-run analysis](model-training/concat-latent-space/ANALYZE_RUNS.md) |
 | Find a saved model to generate levels or evaluate | [Selected checkpoints](selected-models/) |
-| Reconstruct inputs or sample levels from a training run | [Post-training reconstruction and generation](model-training/RECONSTRUCTION_AND_GENERATION.md) |
+| Reconstruct inputs or sample levels from a training run | [Post-training reconstruction and generation](model-training/concat-latent-space/RECONSTRUCTION_AND_GENERATION.md) |
 | Sample levels from a single checkpoint | [Unranked generation](generate-unranked/README.md) |
 | Generate a level for each source preference pair | [Ranked generation](generate-ranked/README.md) |
 | Score a checkpoint on all three splits | [Fun preference accuracy and F1](evaluation/accuracy-f1/README.md) |

@@ -15,7 +15,7 @@ For example, `[[3, 1], [2, 2]]` yields accuracy `5/8` and F1 `4/7`.
 
 The evaluator disables dropout and uses the checkpoint's reporting seed and
 batch size for each split, following the
-[training metrics](../../model-training/TRAINING.md#8-measurements-after-every-epoch).
+[training metrics](../../model-training/concat-latent-space/TRAINING.md#8-measurements-after-every-epoch).
 Scores can differ from saved training metrics when evaluated on a different
 device. For staged training, the report records the checkpoint's training phase.
 A `vae_only` checkpoint scores with the ranking head at its initial weights.

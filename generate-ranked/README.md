@@ -4,7 +4,7 @@ Generate one Mario level `A'` for each preferred-first comparison `A > B`
 using a saved CNN-VAE checkpoint. The script uses the original level `B`
 as the ranking reference and saves a comparison image of `A`, `B`, and `A'`.
 Run from the project root using its `.venv`.
-[Training and environment setup](../model-training/TRAINING.md)
+[Training and environment setup](../model-training/concat-latent-space/TRAINING.md)
 
 ```bash
 .venv/bin/python generate-ranked/generate_ranked.py \

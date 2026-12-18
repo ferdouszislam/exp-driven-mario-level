@@ -20,7 +20,7 @@ import torch
 
 HERE = Path(__file__).resolve().parent
 PROJECT_ROOT = HERE.parent
-TRAINING = PROJECT_ROOT / "model-training"
+TRAINING = PROJECT_ROOT / "model-training" / "concat-latent-space"
 sys.path.insert(0, str(TRAINING))
 
 from data import INPUT_SHAPE

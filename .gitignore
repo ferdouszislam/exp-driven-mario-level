@@ -211,10 +211,10 @@ pyrightconfig.json
 # Ignore saved model checkpoints
 checkpoints/
 
-/model-training/runs*/
-/model-training/run-analysis*/
 /model-training/*/runs*/
 /model-training/*/run-analysis*/
+/model-training/*/*/runs*/
+/model-training/*/*/run-analysis*/
 
 /datasets/fun-study-dataset-analysis/.git-not/
 

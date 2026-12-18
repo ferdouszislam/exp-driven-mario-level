@@ -160,7 +160,7 @@ def render_report(results: dict, root: Path) -> str:
         "### Reconstruction BCE",
         "",
         "Uses `binary_cross_entropy_with_logits` with the default mean reduction, as in",
-        "`loss_components` in [train.py](../../model-training/initial_model_architecture/train.py).",
+        "`loss_components` in [train.py](../../model-training/concat-latent-space/initial_model_architecture/train.py).",
         "Each fixed grid is encoded with logit 1 for the selected tile and logit 0 for",
         "the other 20 tile channels. All three baselines use path-channel logit 0.",
         "These are logits: sigmoid maps 0 to probability 0.5 and 1 to approximately 0.7311.",

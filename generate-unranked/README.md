@@ -2,14 +2,14 @@
 
 Sample new Mario levels from one saved model checkpoint. On macOS or Linux,
 run the command below from the project root using its `.venv`. The script uses
-the checkpoint’s channel codebook, the model definitions in `model-training/`,
+the checkpoint’s channel codebook, the model definitions in `model-training/concat-latent-space/`,
 and the sprite assets in
 `datasets/fun-study-dataset-analysis/Mario-Fun-Study/smb/assets/`.
-For Python environment setup, see the [training guide](../model-training/TRAINING.md).
+For Python environment setup, see the [training guide](../model-training/concat-latent-space/TRAINING.md).
 
 ```bash
 .venv/bin/python generate-unranked/generate_unranked.py \
-  --checkpoint model-training/runs-staged-kl/initial_model_architecture_softmax_weighted_staged_fixed_kl_target/3e-4_1e-1_1e-4_1e-2_3/checkpoints/epoch_085.pt \
+  --checkpoint model-training/concat-latent-space/runs-staged-kl/initial_model_architecture_softmax_weighted_staged_fixed_kl_target/3e-4_1e-1_1e-4_1e-2_3/checkpoints/epoch_085.pt \
   --count 5
 ```
 

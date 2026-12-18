@@ -16,7 +16,7 @@ import torch
 HERE = Path(__file__).resolve().parent
 PROJECT_ROOT = HERE.parent
 RESULTS = HERE / "results"
-sys.path.insert(0, str(PROJECT_ROOT / "model-training"))
+sys.path.insert(0, str(PROJECT_ROOT / "model-training" / "concat-latent-space"))
 
 from generate_levels import resolve_device, restore_model, save_checkpoint_samples
 

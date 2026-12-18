@@ -3,7 +3,7 @@
 1. **Read the original preference.** In each pair folder, the first ID in
    `ranking.txt` is `A`, and the second is `B`. The script processes that
    comparison once. The reverse example used in training is constructed by
-   the training loader. [Comparison loader](../model-training/data.py)
+   the training loader. [Comparison loader](../model-training/concat-latent-space/data.py)
 2. **Sample a reference latent for `B`.** Restore the model in evaluation
    mode and freeze its weights. The encoder gives a mean and log variance for
    `B`. Sample from that Gaussian once and use the same $z_B$ for all
@@ -29,7 +29,7 @@
 6. **Decode the strongest candidate.** Compare the starting point and all
    checked updates. The highest logit corresponds to the sigmoid score
    closest to 1. Decode the winning latent and render it together with the
-   two source levels. [Shared decoding and rendering](../model-training/reconstruction_previews.py)
+   two source levels. [Shared decoding and rendering](../model-training/concat-latent-space/reconstruction_previews.py)
 
 The prior draws use a standard normal distribution. Selecting them by model
 score and optimizing them weights the output set toward the checkpoint’s

@@ -14,7 +14,7 @@ from torch import nn
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-sys.path.insert(0, str(HERE.parents[1] / "model-training"))
+sys.path.insert(0, str(HERE.parents[1] / "model-training" / "concat-latent-space"))
 
 from data import INPUT_SHAPE
 from generate_levels import DEFAULT_DATASET, restore_model

@@ -6,7 +6,7 @@ decoder, and Matplotlib.
 
 ```bash
 .venv/bin/python evaluation/diversity-era-linearity-leniency/evaluate.py \
-  'model-training/runs-staged-kl/initial_model_architecture_softmax_weighted_staged_fixed_kl_target/3e-4_1e-1_1e-4_1e-2_3/reconstructions/generated/epoch_085'
+  'model-training/concat-latent-space/runs-staged-kl/initial_model_architecture_softmax_weighted_staged_fixed_kl_target/3e-4_1e-1_1e-4_1e-2_3/reconstructions/generated/epoch_085'
 ```
 
 Pass one or more generated epoch or split folders. Each folder supplies its own

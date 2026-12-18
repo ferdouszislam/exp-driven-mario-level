@@ -1,0 +1,2 @@
+# Compatibility entry point; shared dependencies are pinned at the repository root.
+-r ../../requirements.txt

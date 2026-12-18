@@ -52,7 +52,7 @@ virtualenv --no-download "$HOME/ENV"
 source "$HOME/ENV/bin/activate"
 python -m pip install --no-index 'torch>=2.5.1' numpy matplotlib Pillow
 python -m pip check
-python model-training/initial_model_architecture_softmax_weighted_staged_fixed_kl/train.py --help
+python model-training/concat-latent-space/initial_model_architecture_softmax_weighted_staged_fixed_kl/train.py --help
 ```
 
 If a module fails to load, check `module spider python/3.11` and
@@ -75,7 +75,7 @@ sinfo -o '%P %G'
 ```
 
 The array runs the following variants. Each output directory is relative to
-`model-training/runs/` in the cluster checkout.
+`model-training/concat-latent-space/runs/` in the cluster checkout.
 
 | Task ID | Variant | Output directory |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ each selected command a fresh `--output-dir` to preserve earlier results.
 launcher currently saves reports, metrics, and curves by default. Append the
 following flags inside each selected command string in `run_models.sh` to save
 epoch 150 for each completed combination. If you change `--epochs`, match the
-checkpoint bounds to the desired epoch. [Checkpoint options](model-training/TRAINING.md#9-saved-outputs-curves-and-checkpoints)
+checkpoint bounds to the desired epoch. [Checkpoint options](model-training/concat-latent-space/TRAINING.md#9-saved-outputs-curves-and-checkpoints)
 
 ```bash
 --checkpoint-start-epoch 150 --checkpoint-end-epoch 150
@@ -154,7 +154,7 @@ Check that each selected task reached `COMPLETED` and its log says
 `Completed all ... configurations`. Open `REPORT.md` in its output directory
 for links to each combination's curves. `experiments.json` records combination
 status. If checkpoints were enabled, the weights are under each combination's
-`checkpoints/` directory. Use `du -sh model-training/runs/*` on the cluster to
+`checkpoints/` directory. Use `du -sh model-training/concat-latent-space/runs/*` on the cluster to
 check sizes before downloading.
 
 ## 5. Copy the results to your computer
@@ -162,7 +162,7 @@ check sizes before downloading.
 After training finishes, zip the entire `runs/` folder **on the cluster**.
 
 ```bash
-cd /scratch/YOUR_USERNAME/exp-driven-mario-level/model-training
+cd /scratch/YOUR_USERNAME/exp-driven-mario-level/model-training/concat-latent-space
 zip -r runs.zip runs/
 ```
 
@@ -171,7 +171,7 @@ placeholders and use your cluster's hostname. The final `.` saves `runs.zip`
 in your current directory.
 
 ```bash
-scp YOUR_USERNAME@fir.alliancecan.ca:/scratch/YOUR_USERNAME/exp-driven-mario-level/model-training/runs.zip .
+scp YOUR_USERNAME@fir.alliancecan.ca:/scratch/YOUR_USERNAME/exp-driven-mario-level/model-training/concat-latent-space/runs.zip .
 ```
 
 To extract the `runs/` folder in the same directory, run `unzip runs.zip`.
@@ -205,8 +205,8 @@ distinct filenames, which determine their results directory names.
 cluster_user=YOUR_USERNAME
 cluster_login="$cluster_user@rorqual.alliancecan.ca"
 cluster_repo="/scratch/$cluster_user/exp-driven-mario-level"
-m0_run=model-training/runs-staged-kl/initial_model_architecture_softmax_weighted_staged_fixed_kl_target
-m2_run=model-training/runs-staged-kl/model_arch_2_architecture_softmax_weighted_staged_fixed_kl_target
+m0_run=model-training/concat-latent-space/runs-staged-kl/initial_model_architecture_softmax_weighted_staged_fixed_kl_target
+m2_run=model-training/concat-latent-space/runs-staged-kl/model_arch_2_architecture_softmax_weighted_staged_fixed_kl_target
 m0_checkpoint="$m0_run/3e-4_1e-1_1e-4_1e-2_3/checkpoints/epoch_085.pt"
 m2_checkpoint="$m2_run/3e-4_1e-1_1e-4_1e-1_3/checkpoints/epoch_085.pt"
 
@@ -223,7 +223,7 @@ local terminal.
 rsync -avR run_evaluations.sh generate-unranked/generate_unranked.py \
   generate-ranked/{generate_ranked,latent_search,source_pairs}.py \
   evaluation/level_inputs.py evaluation/accuracy-f1/evaluate.py \
-  model-training/data.py model-training/ranking_metrics.py \
+  model-training/concat-latent-space/data.py model-training/concat-latent-space/ranking_metrics.py \
   "$cluster_login:$cluster_repo/"
 ```
 
