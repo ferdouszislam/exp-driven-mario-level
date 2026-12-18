@@ -15,12 +15,12 @@ source ~/ENV/bin/activate
 cd ~/scratch/exp-driven-mario-level
 
 SCRIPTS=(
-    "model-training/rank-net/model_arch_3_softmax_weighted/train.py --output-dir model-training/rank-net/runs_final_target/model_arch_3_softmax_weighted"
-    "model-training/rank-net/model_arch_3_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/rank-net/runs_final_target/model_arch_3_softmax_weighted_staged_fixed_kl"
-    "model-training/rank-net/model_arch_3_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/rank-net/runs_final_target/model_arch_3_softmax_weighted_staged_linear_kl"
-    "model-training/rank-net/model_arch_4_softmax_weighted/train.py --output-dir model-training/rank-net/runs_final_target/model_arch_4_softmax_weighted"
-    "model-training/rank-net/model_arch_4_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/rank-net/runs_final_target/model_arch_4_softmax_weighted_staged_fixed_kl"
-    "model-training/rank-net/model_arch_4_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/rank-net/runs_final_target/model_arch_4_softmax_weighted_staged_linear_kl"
+    "model-training/rank-net/model_arch_3_softmax_weighted/train.py --output-dir model-training/rank-net/runs/model_arch_3_softmax_weighted"
+    "model-training/rank-net/model_arch_3_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/rank-net/runs/model_arch_3_softmax_weighted_staged_fixed_kl"
+    "model-training/rank-net/model_arch_3_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/rank-net/runs/model_arch_3_softmax_weighted_staged_linear_kl"
+    "model-training/rank-net/model_arch_4_softmax_weighted/train.py --output-dir model-training/rank-net/runs/model_arch_4_softmax_weighted"
+    "model-training/rank-net/model_arch_4_softmax_weighted_staged_fixed_kl/train.py --output-dir model-training/rank-net/runs/model_arch_4_softmax_weighted_staged_fixed_kl"
+    "model-training/rank-net/model_arch_4_softmax_weighted_staged_linear_kl/train.py --output-dir model-training/rank-net/runs/model_arch_4_softmax_weighted_staged_linear_kl"
 )
 
 CURRENT_SCRIPT=${SCRIPTS[$SLURM_ARRAY_TASK_ID]}
