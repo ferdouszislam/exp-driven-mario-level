@@ -46,7 +46,14 @@ exp-driven-mario-level/
 │   │   ├── generate_levels.py                 # Reconstruct and generate from checkpoints
 │   │   ├── reconstruction_previews.py         # Shared preview helpers
 │   │   └── tests/                             # Model and pipeline checks
-│   └── rank-net/
+│   └── rank-net/                           # Shared per-level RankNet scoring
+│       ├── model_arch_3_softmax_weighted/
+│       ├── model_arch_3_softmax_weighted_staged_fixed_kl/
+│       ├── model_arch_3_softmax_weighted_staged_linear_kl/
+│       ├── model_arch_4_softmax_weighted/
+│       ├── model_arch_4_softmax_weighted_staged_fixed_kl/
+│       ├── model_arch_4_softmax_weighted_staged_linear_kl/
+│       └── tests/                         # RankNet scoring and checkpoint checks
 ├── selected-models/                       # Six selected M3/M4 checkpoints and older checkpoints in old/
 ├── generate-unranked/
 │   └── generate_unranked.py               # Sample levels from a checkpoint's latent prior
@@ -70,7 +77,7 @@ exp-driven-mario-level/
 └── LICENSE
 ```
 
-Each of the 22 training pipelines contains a `model.py`, a `train.py`, and a `hyperparameter-combinations.txt`. The `_softmax` variants use categorical tile predictions. The `_weighted` variants add tile reconstruction penalties. Staged variants use either a fixed KL weight or a linear KL warm-up. Architecture notes and shared training utilities live in `model-training/concat-latent-space/`.
+Each of the 28 training pipelines contains a `model.py`, a `train.py`, and a `hyperparameter-combinations.txt`. The `_softmax` variants use categorical tile predictions. The `_weighted` variants add tile reconstruction penalties. Staged variants use either a fixed KL weight or a linear KL warm-up. The six RankNet pipelines use shared per-level scoring and the difference between two scores to predict a preference. Shared training utilities and the original architecture notes live in `model-training/concat-latent-space/`.
 
 Training defaults to `runs/` inside each pipeline folder. The current Slurm array writes to `model-training/concat-latent-space/runs_final_target/`. Run analysis writes to `run-analysis/` beside the runs folder it reads. The standalone generators write to `results/` under `generate-unranked/` and `generate-ranked/` by default.
 
@@ -83,6 +90,7 @@ Training defaults to `runs/` inside each pipeline folder. The current Slurm arra
 | Visualize encoded levels and paths | [Level rendering](datasets/fun-study-dataset-analysis/ENCODING_TO_LEVEL_IMAGE.md) |
 | Review baseline measurements | [Baseline metrics](datasets/fun-study-dataset-analysis/baseline-metrics.md) |
 | Set up the environment and choose a model | [Training guide and architecture index](model-training/concat-latent-space/TRAINING.md) |
+| Train the RankNet variants | [RankNet training and architecture guide](model-training/rank-net/README.md) |
 | Submit jobs and retrieve results on Compute Canada | [Cluster instructions](COMPUTE_CANADA_INSTRUCTIONS.md), [Training launcher](run_models.sh), [Evaluation launcher](run_evaluations.sh) |
 | Compare completed experiments | [Saved-run analysis](model-training/concat-latent-space/ANALYZE_RUNS.md) |
 | Find a saved model to generate levels or evaluate | [Selected checkpoints](selected-models/) |

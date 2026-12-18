@@ -2,7 +2,7 @@
 
 Use [generate_levels.py](generate_levels.py) after training has finished and the
 model checkpoints have been saved. It automatically loads the matching model
-architecture for each checkpoint.
+architecture for each checkpoint from `concat-latent-space/` or `rank-net/`.
 
 For every checkpoint, it creates:
 
@@ -38,6 +38,13 @@ If your terminal is already inside `model-training/concat-latent-space/`, the eq
 
 ```bash
 ../../.venv/bin/python generate_levels.py
+```
+
+To process all saved RankNet checkpoints, explicitly select the RankNet folder:
+
+```bash
+.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+  --runs-dir model-training/rank-net
 ```
 
 ## Process a smaller selection

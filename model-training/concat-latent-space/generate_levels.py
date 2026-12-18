@@ -45,8 +45,12 @@ def discover_checkpoints(root: Path, *, checkpoints_only: bool = False) -> list[
 def available_models() -> dict:
     """Load local model definitions without importing any training entrypoint."""
     models = {}
-    for path in sorted(HERE.glob("*/model.py")):
-        spec = importlib.util.spec_from_file_location(f"mario_generation_{path.parent.name}", path)
+    families = (HERE, HERE.parent / "rank-net")
+    model_paths = sorted(path for family in families for path in family.glob("*/model.py"))
+    for path in model_paths:
+        prefix = "mario_generation" if path.parent.parent == HERE else "mario_generation_rank_net"
+        module_name = f"{prefix}_{path.parent.name}"
+        spec = importlib.util.spec_from_file_location(module_name, path)
         if spec is None or spec.loader is None:
             raise ImportError(f"Cannot load model definition: {path}")
         module = importlib.util.module_from_spec(spec)
