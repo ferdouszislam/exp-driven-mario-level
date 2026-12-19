@@ -18,6 +18,10 @@ import tempfile
 
 import torch
 
+HERE = Path(__file__).resolve().parent
+CONCAT_ROOT = HERE / "concat-latent-space"
+sys.path.insert(0, str(CONCAT_ROOT))
+
 from data import load_training_data
 from reconstruction_previews import (
     PREVIEW_COUNT, save_checkpoint_reconstructions, save_generated_levels,
@@ -25,8 +29,7 @@ from reconstruction_previews import (
 )
 
 
-HERE = Path(__file__).resolve().parent
-DEFAULT_DATASET = HERE.parent.parent / "datasets/fun-study-dataset-analysis/preprocessed_dataset"
+DEFAULT_DATASET = HERE.parent / "datasets/fun-study-dataset-analysis/preprocessed_dataset"
 SPLITS = ("train", "validation", "generated")
 
 
@@ -45,10 +48,10 @@ def discover_checkpoints(root: Path, *, checkpoints_only: bool = False) -> list[
 def available_models() -> dict:
     """Load local model definitions without importing any training entrypoint."""
     models = {}
-    families = (HERE, HERE.parent / "rank-net")
+    families = (CONCAT_ROOT, HERE / "rank-net")
     model_paths = sorted(path for family in families for path in family.glob("*/model.py"))
     for path in model_paths:
-        prefix = "mario_generation" if path.parent.parent == HERE else "mario_generation_rank_net"
+        prefix = "mario_generation" if path.parent.parent == CONCAT_ROOT else "mario_generation_rank_net"
         module_name = f"{prefix}_{path.parent.name}"
         spec = importlib.util.spec_from_file_location(module_name, path)
         if spec is None or spec.loader is None:
@@ -263,7 +266,7 @@ def parse_args(argv=None):
 
 def main(argv=None) -> None:
     args = parse_args(argv)
-    root = (args.checkpoints_dir or args.runs_dir or HERE).resolve()
+    root = (args.checkpoints_dir or args.runs_dir or CONCAT_ROOT).resolve()
     checkpoints = discover_checkpoints(root, checkpoints_only=args.checkpoints_dir is not None)
     if not checkpoints:
         raise ValueError(f"No saved .pt checkpoints found under {root}")

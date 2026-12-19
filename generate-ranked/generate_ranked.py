@@ -20,8 +20,8 @@ import torch
 
 HERE = Path(__file__).resolve().parent
 PROJECT_ROOT = HERE.parent
-TRAINING = PROJECT_ROOT / "model-training" / "concat-latent-space"
-sys.path.insert(0, str(TRAINING))
+TRAINING = PROJECT_ROOT / "model-training"
+sys.path[:0] = [str(TRAINING), str(TRAINING / "concat-latent-space"), str(HERE)]
 
 from data import INPUT_SHAPE
 from generate_levels import DEFAULT_DATASET, discover_checkpoints, resolve_device, restore_model, uses_categorical_tiles

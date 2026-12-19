@@ -2,7 +2,7 @@
 
 The script uses the prior-sampling code from the training project’s generator.
 Its inputs are a saved checkpoint and the number of levels to draw.
-[Training generator](../model-training/concat-latent-space/generate_levels.py) · [Shared generation and rendering](../model-training/concat-latent-space/reconstruction_previews.py)
+[Training generator](../model-training/generate_levels.py) · [Shared generation and rendering](../model-training/concat-latent-space/reconstruction_previews.py)
 
 1. **Restore the model.** The checkpoint’s architecture metadata identifies
    the matching local model definition and its latent dimension. The script

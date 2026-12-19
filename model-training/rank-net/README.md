@@ -53,13 +53,13 @@ Use the same trainer options described in the [training guide](../concat-latent-
 
 ## Analyze runs and use checkpoints
 
-From the repository root, use the existing shared scripts with the RankNet run directory:
+From the repository root, use the shared [analysis](../ANALYZE_RUNS.md) and [generation](../RECONSTRUCTION_AND_GENERATION.md) scripts with the RankNet run directory:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/analyze_runs.py \
+.venv/bin/python model-training/analyze_runs.py \
   --runs-dir model-training/rank-net/model_arch_3_softmax_weighted/runs
 
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --runs-dir model-training/rank-net/model_arch_3_softmax_weighted/runs
 ```
 

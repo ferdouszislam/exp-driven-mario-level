@@ -4,13 +4,13 @@ The shared [analyze_runs.py](analyze_runs.py) works with results from any archit
 
 ```bash
 cd model-training/concat-latent-space/model_arch_1
-../../../.venv/bin/python ../analyze_runs.py --runs-dir runs
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir runs
 ```
 
 Use `model-training/concat-latent-space/initial_model_architecture` or `model-training/concat-latent-space/model_arch_2` in the `cd` command for another architecture. The equivalent command from the repository root is:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/analyze_runs.py --runs-dir model-training/concat-latent-space/model_arch_1/runs
+.venv/bin/python model-training/analyze_runs.py --runs-dir model-training/concat-latent-space/model_arch_1/runs
 ```
 
 The script scans the selected runs folder's `<experiment-version>/<combination>/epoch_metrics.csv`
@@ -18,7 +18,7 @@ and reads each combination's saved `config.json`. It uses the original combinati
 number and hyperparameters from that configuration, regardless of folder sorting
 or changes to `hyperparameter-combinations.txt`. No model loading or retraining is needed.
 The only extra dependency beyond Python's standard library is Matplotlib, already
-listed in the repository-root [requirements.txt](../../requirements.txt).
+listed in the repository-root [requirements.txt](../requirements.txt).
 
 The same commands work inside any of the six `_weighted` pipeline folders. Their saved `background_error_weight` is retained as an additional column in ranking CSVs and displayed in chart titles. Existing four-hyperparameter runs remain supported; if a report contains both kinds, that column is blank for runs without the conditional penalty. Reconstruction components already include their saved background-error penalty and exclude the outer lambda weights. Compare their values with the reconstruction objective and multiplier in view.
 
@@ -100,38 +100,55 @@ The following commands run **inside your chosen architecture folder**:
 
 ```bash
 # Analyze just one version.
-../../../.venv/bin/python ../analyze_runs.py --runs-dir runs --experiment m2_e100_v3
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir runs --experiment m2_e100_v3
 
 # Set separate strict minimum accuracies (defaults: train > 0.8, validation > 0.5).
-../../../.venv/bin/python ../analyze_runs.py --runs-dir runs \
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir runs \
   --min-train-accuracy 0.9 --min-validation-accuracy 0.6
 
 # Also require train KL > 0.01 and validation KL > 0.02 (defaults: no KL cutoffs).
-../../../.venv/bin/python ../analyze_runs.py --runs-dir runs \
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir runs \
   --min-train-kl-divergence 0.01 --min-validation-kl-divergence 0.02
 
 # Analyze selected versions and keep a separate report snapshot.
-../../../.venv/bin/python ../analyze_runs.py --runs-dir runs \
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir runs \
   --experiment m1_e50 --experiment m2_e100_v2 \
   --top-n 5 --output-dir /tmp/mario-top-five
 
 # Analyze another runs folder (paths may be relative or absolute).
-../../../.venv/bin/python ../analyze_runs.py \
+../../../.venv/bin/python ../../analyze_runs.py \
   --runs-dir /path/to/runs --output-dir /path/to/reports
 ```
 
 When `--output-dir` is omitted, `run-analysis` is created beside the selected runs
-folder. If `--runs-dir` is omitted, the script uses the earlier root-level
+folder. If `--runs-dir` is omitted, the script uses the
 `model-training/concat-latent-space/runs/` folder, resolved relative to the script. Explicit relative
 paths resolve from your current directory. Output must be outside the input runs directory.
 
-Earlier artifacts under `model-training/concat-latent-space/runs/` remain in place. From a model folder, analyze them explicitly with:
+From a concatenated-latent model folder, analyze its family's shared runs folder explicitly with:
 
 ```bash
-../../../.venv/bin/python ../analyze_runs.py --runs-dir ../runs
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir ../runs
 ```
 
 This writes reports to `model-training/concat-latent-space/run-analysis/` by default, beside the selected earlier runs folder. An explicit `--output-dir` chooses another location.
+
+To analyze the shared runs folder of either training family from the repository root, use:
+
+```bash
+.venv/bin/python model-training/analyze_runs.py \
+  --runs-dir model-training/concat-latent-space/runs
+
+.venv/bin/python model-training/analyze_runs.py \
+  --runs-dir model-training/rank-net/runs
+```
+
+From inside `model-training/`, the equivalent commands are:
+
+```bash
+../.venv/bin/python analyze_runs.py --runs-dir concat-latent-space/runs
+../.venv/bin/python analyze_runs.py --runs-dir rank-net/runs
+```
 
 Run the focused checks **from the repository root** with:
 

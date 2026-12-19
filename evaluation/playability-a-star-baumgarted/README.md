@@ -7,7 +7,7 @@ epoch_dir='model-training/concat-latent-space/runs-staged-kl/initial_model_archi
 .venv/bin/python evaluation/playability-a-star-baumgarted/evaluate.py "$epoch_dir"
 ```
 
-Pass one generated epoch directory, such as `generated/epoch_085`. The expected files are `*_generated.npy` and `channels.json` in that directory. When available, `samples.json` identifies the arrays and their channel codebook. See the [generation guide](../../model-training/concat-latent-space/RECONSTRUCTION_AND_GENERATION.md).
+Pass one generated epoch directory, such as `generated/epoch_085`. The expected files are `*_generated.npy` and `channels.json` in that directory. When available, `samples.json` identifies the arrays and their channel codebook. See the [generation guide](../../model-training/RECONSTRUCTION_AND_GENERATION.md).
 
 The script uses the VS Code Java extension's bundled JDK when it is available,
 then falls back to `java` on `PATH`. Set `JAVA_HOME` or pass `--java` to override

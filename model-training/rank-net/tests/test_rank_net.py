@@ -10,7 +10,7 @@ from torch.nn import functional as F
 
 
 RANK_NET_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RANK_NET_ROOT.parent / "concat-latent-space"))
+sys.path.insert(0, str(RANK_NET_ROOT.parent))
 
 from generate_levels import available_models, restore_model
 

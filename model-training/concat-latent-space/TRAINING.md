@@ -21,7 +21,7 @@ Each architecture has a dedicated, independently runnable pipeline folder:
 
 Choose the folder for the model you want to train. Each contains its own `model.py`, `train.py`, and editable `hyperparameter-combinations.txt`. Running its `train.py` selects that architecture. Default training outputs go into that folder's `runs/`.
 
-Architecture-agnostic utilities live once in `model-training/concat-latent-space/`: [data.py](data.py) loads the common dataset, [plotting.py](plotting.py) plots training histories, [generate_levels.py](generate_levels.py) loads saved checkpoints after training and creates reconstructions and new levels, [reconstruction_previews.py](reconstruction_previews.py) supplies the shared rendering helpers, and [analyze_runs.py](analyze_runs.py) ranks saved metrics from any selected runs folder. Analysis reports default to `run-analysis/` beside the selected runs folder.
+Shared utilities in `model-training/concat-latent-space/` include [data.py](data.py) for loading the common dataset, [plotting.py](plotting.py) for training histories, and [reconstruction_previews.py](reconstruction_previews.py) for rendering. The standalone scripts in `model-training/` serve both training families. [generate_levels.py](../generate_levels.py) loads saved checkpoints and creates reconstructions and new levels, and [analyze_runs.py](../analyze_runs.py) ranks saved metrics from any selected runs folder. Analysis reports default to `run-analysis/` beside the selected runs folder.
 
 The original three pipelines implement the joint training stage of the [project proposal](player-exp-pairwise-cnn-vae-pcgml-proposal.pdf). Their `_softmax` variants change the reconstruction output interpretation and loss as described in section 6. Six additional `_weighted` variants impose a larger tile loss for wrongly predicting ground or air at a cell with another true tile type. All twelve share the saved dataset and training conventions described below. Each has a shared encoder and decoder for the two playthroughs and a classifier that predicts whether the first playthrough is preferred to the second.
 
@@ -67,7 +67,7 @@ EOF
 Open `runs/smoke/REPORT.md` inside that model folder to see its curves. Then generate the checkpoint images separately:
 
 ```bash
-../../../.venv/bin/python ../generate_levels.py --runs-dir runs/smoke
+../../../.venv/bin/python ../../generate_levels.py --runs-dir runs/smoke
 ```
 
 Each combination's `reconstructions/` directory contains the fitting, validation, and generated level images for both saved epochs. The temporary file leaves the folder's hyperparameter file unchanged. Use a fresh training output directory for another invocation.
@@ -119,14 +119,14 @@ Each output directory must be new or empty. Omit `--output-dir` to create a new 
 
 ```bash
 ../../../.venv/bin/python train.py --help
-../../../.venv/bin/python ../analyze_runs.py --runs-dir runs
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir runs
 ```
 
 You can also launch a pipeline **from the repository root**:
 
 ```bash
 .venv/bin/python model-training/concat-latent-space/model_arch_1/train.py
-.venv/bin/python model-training/concat-latent-space/analyze_runs.py --runs-dir model-training/concat-latent-space/model_arch_1/runs
+.venv/bin/python model-training/analyze_runs.py --runs-dir model-training/concat-latent-space/model_arch_1/runs
 ```
 
 If your dataset is still the earlier 192-column export, rebuild and verify it **from the repository root** before starting a cropped-data run:
@@ -473,25 +473,25 @@ Each checkpoint contains `epoch`, `model_state_dict`, `optimizer_state_dict`, `c
 ### Reconstruct and generate levels after training
 
 For a standalone guide with commands, options, output files, and troubleshooting,
-see [RECONSTRUCTION_AND_GENERATION.md](RECONSTRUCTION_AND_GENERATION.md).
+see [RECONSTRUCTION_AND_GENERATION.md](../RECONSTRUCTION_AND_GENERATION.md).
 
-Run the shared [generate_levels.py](generate_levels.py) script **after training has finished and checkpoints have been saved**. From the repository root, this command scans every `checkpoints/` folder beneath `model-training/concat-latent-space/` and processes all saved `.pt` models:
+Run the shared [generate_levels.py](../generate_levels.py) script **after training has finished and checkpoints have been saved**. From the repository root, this command scans every `checkpoints/` folder beneath `model-training/concat-latent-space/` and processes all saved `.pt` models:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py
+.venv/bin/python model-training/generate_levels.py
 ```
 
 To process just one architecture's runs or one completed run, supply `--runs-dir`:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --runs-dir model-training/concat-latent-space/model_arch_1/runs/smoke
 ```
 
 To process one combination's checkpoint folder, use `--checkpoints-dir` instead. Replace the parameter folder below with the one from your actual run:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --checkpoints-dir model-training/concat-latent-space/model_arch_1/runs/smoke/1e-4_1_1e-3_1e-2/checkpoints
 ```
 
@@ -502,7 +502,7 @@ Add `--output-dir PATH` to choose where results are saved. With `--checkpoints-d
 The script identifies the correct model using the checkpoint's architecture metadata and strictly restores its saved model weights. It reads the dataset location from the checkpoint configuration. If the dataset moved, for example after downloading results from a cluster, point to the current preprocessed dataset root:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --runs-dir model-training/concat-latent-space/model_arch_1/runs/smoke \
   --dataset datasets/fun-study-dataset-analysis/preprocessed_dataset \
   --device cpu
@@ -594,4 +594,4 @@ The checks cover model dimensions and shared weights, normalization and activati
 
 The two-epoch training command and subsequent `generate_levels.py` command in section 1 provide a reproducible one-combination check of per-epoch measurements, JSON/CSV export, curves, checkpoints, fitting and validation reconstructions, and prior samples. Use a fresh training output directory for each training invocation.
 
-Existing directories under `model-training/concat-latent-space/runs/` contain artifacts from earlier training workflows. Their saved configurations and reports identify the procedure and metric schema used for those runs. Those artifacts remain in place. New runs default to the selected architecture folder's `runs/`. To analyze earlier root-level runs, use the shared `../analyze_runs.py` with `--runs-dir ../runs` from inside a model folder, or pass an absolute runs path. See [ANALYZE_RUNS.md](ANALYZE_RUNS.md).
+Existing directories under `model-training/concat-latent-space/runs/` contain artifacts from earlier training workflows. Their saved configurations and reports identify the procedure and metric schema used for those runs. Those artifacts remain in place. New runs default to the selected architecture folder's `runs/`. To analyze earlier root-level runs, use the shared `../../analyze_runs.py` with `--runs-dir ../runs` from inside a model folder, or pass an absolute runs path. See [ANALYZE_RUNS.md](../ANALYZE_RUNS.md).

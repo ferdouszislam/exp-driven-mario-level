@@ -140,6 +140,7 @@ class ArchitecturePipelineTests(unittest.TestCase):
     def test_shared_utilities_import_without_selecting_an_architecture(self) -> None:
         self.run_command(["-c", '''
 import sys
+sys.path.insert(0, "concat-latent-space")
 import data
 import plotting
 import reconstruction_previews
@@ -149,7 +150,7 @@ assert "model" not in sys.modules
 assert "train" not in sys.modules
 assert data.INPUT_SHAPE == (22, 16, 176)
 assert reconstruction_previews.RENDERER_PATH.is_file()
-'''], TRAINING_ROOT)
+'''], TRAINING_ROOT.parent)
 
     def test_each_folder_trains_restores_and_analyzes_its_own_model(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -182,7 +183,7 @@ assert reconstruction_previews.RENDERER_PATH.is_file()
                     self.assertFalse((combination / "checkpoint_previews.json").exists())
                     self.run_command(["-c", CHECK_MODEL, name,
                                       str(combination / "checkpoints/epoch_001.pt")], folder)
-                    self.run_command(["../generate_levels.py", "--runs-dir", str(output),
+                    self.run_command(["../../generate_levels.py", "--runs-dir", str(output),
                                       "--device", "cpu", "--cpu-threads", "2"], folder)
                     for portion, count in (("train", 2), ("validation", 2), ("generated", 5)):
                         destination = combination / "reconstructions" / portion / "epoch_001"
@@ -194,7 +195,7 @@ assert reconstruction_previews.RENDERER_PATH.is_file()
                     self.assertTrue(all(sample["encoding"].startswith("train_set/")
                                         for sample in train_samples["samples"]))
                     analysis = root / name / "analysis"
-                    self.run_command(["../analyze_runs.py", "--runs-dir", str(runs),
+                    self.run_command(["../../analyze_runs.py", "--runs-dir", str(runs),
                                       "--output-dir", str(analysis), "--top-n", "1"], folder)
                     self.assertTrue((analysis / "README.md").is_file())
                     self.assertTrue((analysis / "smoke/top_validation_accuracy.csv").is_file())

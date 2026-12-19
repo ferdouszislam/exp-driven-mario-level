@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 
-TRAINING_DIR = Path(__file__).resolve().parents[1]
+TRAINING_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TRAINING_DIR))
 
 import analyze_runs as analysis

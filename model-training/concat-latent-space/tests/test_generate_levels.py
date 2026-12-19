@@ -17,7 +17,7 @@ import torch
 from test_architecture_pipelines import INPUT_SHAPE, write_dataset
 from test_weighted_pipelines import TRAINING_ROOT, pipeline
 
-sys.path.insert(0, str(TRAINING_ROOT))
+sys.path[:0] = [str(TRAINING_ROOT.parent), str(TRAINING_ROOT)]
 
 from data import load_training_data
 from generate_levels import publish_outputs
@@ -88,7 +88,7 @@ class GenerationTests(unittest.TestCase):
 
     def run_generation(self, *arguments, expected_success=True):
         result = subprocess.run(
-            [sys.executable, str(TRAINING_ROOT / "generate_levels.py"),
+            [sys.executable, str(TRAINING_ROOT.parent / "generate_levels.py"),
              "--device", "cpu", "--cpu-threads", "2", *map(str, arguments)],
             cwd=self.root, capture_output=True, text=True, timeout=120,
         )

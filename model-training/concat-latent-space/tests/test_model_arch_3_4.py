@@ -7,7 +7,7 @@ from torch import nn
 
 from test_weighted_pipelines import TRAINING_ROOT, pipeline
 
-sys.path.insert(0, str(TRAINING_ROOT))
+sys.path[:0] = [str(TRAINING_ROOT.parent), str(TRAINING_ROOT)]
 
 from generate_levels import available_models
 from staged_training import JOINT, STAGED_FIXED_KL, STAGED_LINEAR_KL

@@ -17,7 +17,7 @@ After the shared setup in [TRAINING.md](../TRAINING.md), run from the repository
 ```bash
 cd model-training/concat-latent-space/model_arch_2_weighted
 ../../../.venv/bin/python train.py
-../../../.venv/bin/python ../analyze_runs.py --runs-dir runs
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir runs
 ```
 
 All existing training flags, saved fitting/validation splits, checkpoint ranges, and reconstruction previews remain available. Outputs default to this folder's `runs/` and `run-analysis/`. The fifth value is included in combination directory names, saved configurations, checkpoints, reports, and plots.

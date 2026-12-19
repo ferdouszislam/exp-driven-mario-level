@@ -18,41 +18,53 @@ The five new decoder samples are still generated.
 
 You need the repository's root `.venv`, the preprocessed dataset, and saved `.pt`
 files inside `checkpoints/` folders. Training saves these files only for the
-configured checkpoint ranges. See [TRAINING.md](TRAINING.md) for training and
-checkpoint-saving instructions.
+configured checkpoint ranges. See the [concatenated-latent training guide](concat-latent-space/TRAINING.md)
+and [RankNet guide](rank-net/README.md) for training and checkpoint-saving instructions.
 
 Run the commands below from the **repository root**, the directory containing
 `.venv/`, `model-training/`, and `datasets/`.
 
-## Process all saved checkpoints
+## Process saved checkpoints by training family
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py
+.venv/bin/python model-training/generate_levels.py
 ```
 
 This searches every `checkpoints/` folder beneath `model-training/concat-latent-space/`, including
 archived runs, and processes all saved `.pt` files. You do not need to supply the
 architecture name or the checkpoint epoch ranges again.
 
-If your terminal is already inside `model-training/concat-latent-space/`, the equivalent command is:
+If your terminal is already inside `model-training/`, the equivalent command is:
 
 ```bash
-../../.venv/bin/python generate_levels.py
+../.venv/bin/python generate_levels.py
 ```
 
-To process all saved RankNet checkpoints, explicitly select the RankNet folder:
+Select either training family explicitly with `--runs-dir` from the repository root:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
+  --runs-dir model-training/concat-latent-space
+
+.venv/bin/python model-training/generate_levels.py \
   --runs-dir model-training/rank-net
 ```
+
+From inside `model-training/`, use:
+
+```bash
+../.venv/bin/python generate_levels.py --runs-dir concat-latent-space
+../.venv/bin/python generate_levels.py --runs-dir rank-net
+```
+
+Use `concat-latent-space/runs` or `rank-net/runs` to limit processing to a family's shared runs folder.
 
 ## Process a smaller selection
 
 Use `--runs-dir` to search only one architecture's runs:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --runs-dir model-training/concat-latent-space/model_arch_1/runs
 ```
 
@@ -60,7 +72,7 @@ You can also point `--runs-dir` to one completed run. Replace `my_run` with your
 actual run folder:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --runs-dir model-training/concat-latent-space/model_arch_1/runs/my_run
 ```
 
@@ -68,7 +80,7 @@ Use `--checkpoints-dir` to process only one hyperparameter combination's saved
 models. Replace both the run and parameter folder names with your actual paths:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --checkpoints-dir model-training/concat-latent-space/model_arch_1/runs/my_run/1e-4_1_1e-3_1e-2/checkpoints
 ```
 
@@ -83,7 +95,7 @@ the requested directory directly contains `train/`, `validation/`, `generated/`,
 and `index.json`:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --checkpoints-dir model-training/concat-latent-space/model_arch_1/runs/my_run/1e-4_1_1e-3_1e-2/checkpoints \
   --output-dir generated-levels
 ```
@@ -106,7 +118,7 @@ To choose the dataset explicitly, for example after downloading checkpoints from
 a cluster, pass its preprocessed root with `--dataset`:
 
 ```bash
-.venv/bin/python model-training/concat-latent-space/generate_levels.py \
+.venv/bin/python model-training/generate_levels.py \
   --runs-dir model-training/concat-latent-space/model_arch_1/runs/my_run \
   --dataset datasets/fun-study-dataset-analysis/preprocessed_dataset \
   --device cpu
@@ -120,7 +132,7 @@ memberships are reused; the script does not make a new split.
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--runs-dir PATH` | Recursively search a particular run root. | The script's `model-training/concat-latent-space/` directory. |
+| `--runs-dir PATH` | Recursively search a particular run root. | `model-training/concat-latent-space/`. |
 | `--checkpoints-dir PATH` | Process the `.pt` files directly inside one checkpoint folder. | Unset. |
 | `--output-dir PATH` | Choose the output root, retaining relative combination folders for recursive searches. | `reconstructions/` beside each checkpoint folder. |
 | `--dataset PATH` | Override the dataset location. | Saved path, then the local preprocessed dataset if that path is unavailable. |

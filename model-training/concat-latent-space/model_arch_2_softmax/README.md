@@ -7,7 +7,7 @@ After the shared environment setup in [TRAINING.md](../TRAINING.md), run from th
 ```bash
 cd model-training/concat-latent-space/model_arch_2_softmax
 ../../../.venv/bin/python train.py
-../../../.venv/bin/python ../analyze_runs.py --runs-dir runs
+../../../.venv/bin/python ../../analyze_runs.py --runs-dir runs
 ```
 
 Edit this folder's `hyperparameter-combinations.txt` to choose runs, or supply `--hyperparameters-file`. CLI flags, checkpoint windows, and validation previews follow the shared training guide. Outputs default to this folder's `runs/`; analysis defaults to `run-analysis/`. The original `model_arch_2` pipeline keeps its existing all-channel BCE objective.

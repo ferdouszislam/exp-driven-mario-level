@@ -527,7 +527,7 @@ def write_report(output: Path, config: dict, experiments: list[dict]) -> None:
               "using the highest-softmax-probability tile at each position and averaging over both inputs.",
               "", saving_summary,
               "Each checkpoint filename identifies its saved epoch, such as epoch_021.pt for epoch 21."]
-    lines += ["", "After training, run model-training/concat-latent-space/generate_levels.py with --runs-dir",
+    lines += ["", "After training, run model-training/generate_levels.py with --runs-dir",
               "pointing to this run to render train and validation reconstructions and generate",
               "new levels from every saved checkpoint's decoder."]
     (output / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

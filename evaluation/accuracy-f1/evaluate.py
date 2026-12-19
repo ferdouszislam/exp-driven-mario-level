@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 import torch
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-sys.path.insert(0, str(HERE.parents[1] / "model-training" / "concat-latent-space"))
+TRAINING = HERE.parents[1] / "model-training"
+sys.path[:0] = [str(TRAINING), str(TRAINING / "concat-latent-space"), str(HERE.parent)]
 
 from data import comparison_tensors, load_test_data
 from generate_levels import checkpoint_inputs, resolve_device, restore_model

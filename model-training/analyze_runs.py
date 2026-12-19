@@ -1,7 +1,7 @@
 """Rank epochs above configurable accuracy and optional KL thresholds and plot metrics.
 
 Run from the repository root for any architecture:
-    .venv/bin/python model-training/concat-latent-space/analyze_runs.py --runs-dir model-training/concat-latent-space/model_arch_1/runs
+    .venv/bin/python model-training/analyze_runs.py --runs-dir model-training/concat-latent-space/model_arch_1/runs
 """
 
 from __future__ import annotations
@@ -15,10 +15,13 @@ from pathlib import Path
 import re
 import sys
 
+HERE = Path(__file__).resolve().parent
+CONCAT_ROOT = HERE / "concat-latent-space"
+sys.path.insert(0, str(CONCAT_ROOT))
+
 from staged_training import STAGED_MODES
 
 
-HERE = Path(__file__).resolve().parent
 MIN_TRAIN_ACCURACY = Decimal("0.8")
 MIN_VALIDATION_ACCURACY = Decimal("0.5")
 HYPERPARAMETERS = ("learning_rate", "lambda_rec", "lambda_kl", "lambda_rank")
@@ -332,8 +335,8 @@ def kl_threshold(value: str) -> Decimal:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--runs-dir", type=Path, default=HERE / "runs",
-                        help="Folder containing experiment versions (default: runs beside this script).")
+    parser.add_argument("--runs-dir", type=Path, default=CONCAT_ROOT / "runs",
+                        help="Folder containing experiment versions (default: model-training/concat-latent-space/runs).")
     parser.add_argument("--output-dir", type=Path,
                         help="Report folder (default: run-analysis beside the selected runs folder).")
     parser.add_argument("--top-n", type=int, default=10, help="Results per ranking per version (default: 10).")

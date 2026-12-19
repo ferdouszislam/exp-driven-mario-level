@@ -201,7 +201,7 @@ class WeightedPipelineTests(unittest.TestCase):
                     self.assertGreater((combination / "validation_curves.png").stat().st_size, 0)
                     self.assertFalse((combination / "reconstructions").exists())
                     self.assertFalse((combination / "checkpoint_previews.json").exists())
-                    self.run_command([TRAINING_ROOT / "generate_levels.py", "--runs-dir", output,
+                    self.run_command([TRAINING_ROOT.parent / "generate_levels.py", "--runs-dir", output,
                                       "--device", "cpu", "--cpu-threads", "2"], root)
                     for portion, count in (("train", 2), ("validation", 2), ("generated", 5)):
                         destination = combination / "reconstructions" / portion / "epoch_001"
@@ -218,7 +218,7 @@ class WeightedPipelineTests(unittest.TestCase):
                     self.assertTrue(all(torch.isfinite(value).all()
                                         for value in checkpoint["model_state_dict"].values()))
                     analysis = root / name / "analysis"
-                    self.run_command([TRAINING_ROOT / "analyze_runs.py", "--runs-dir", runs,
+                    self.run_command([TRAINING_ROOT.parent / "analyze_runs.py", "--runs-dir", runs,
                                       "--output-dir", analysis, "--top-n", "1"], root)
                     self.assertTrue((analysis / "README.md").is_file())
                     for filename in ("top_validation_accuracy.csv", "smallest_accuracy_gap.csv"):
