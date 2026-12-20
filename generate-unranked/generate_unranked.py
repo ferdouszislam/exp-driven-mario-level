@@ -7,7 +7,7 @@ import fcntl
 from hashlib import sha256
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sys
 import tempfile
 
@@ -25,11 +25,17 @@ from generate_levels import resolve_device, restore_model, save_checkpoint_sampl
 def publish_results(staging: Path, destination: Path, checkpoint_reference: str) -> None:
     """Serialize publication and restore previous results if the final move fails."""
     previous = staging / "previous"
-    results_fd = os.open(destination.parent, os.O_RDONLY)
+    results_fd = os.open(RESULTS, os.O_RDONLY)
     try:
         fcntl.flock(results_fd, fcntl.LOCK_EX)
-        if destination.is_symlink():
-            raise ValueError(f"Cannot replace a symbolic link: {destination}")
+        folder = destination
+        while folder != RESULTS:
+            if folder.is_symlink():
+                raise ValueError(f"Cannot replace a symbolic link: {folder}")
+            if folder != destination and (folder / "samples.json").is_file():
+                raise ValueError(f"Cannot write inside another generated output: {folder}")
+            folder = folder.parent
+        destination.parent.mkdir(parents=True, exist_ok=True)
         try:
             if destination.exists():
                 manifest = json.loads((destination / "samples.json").read_text(encoding="utf-8"))
@@ -48,11 +54,17 @@ def publish_results(staging: Path, destination: Path, checkpoint_reference: str)
 def generate(checkpoint_path: Path, count: int, device: torch.device, *,
              output_name: str | None = None) -> Path:
     """Load one checkpoint and publish its numbered levels under results/."""
-    if output_name is not None and (
-        output_name in ("", ".", "..")
-        or any(separator in output_name for separator in ("/", "\\", "\0"))
-    ):
-        raise ValueError("--output-name must be a single folder name inside results/")
+    if output_name is not None:
+        relative_path = Path(output_name)
+        if (
+            not relative_path.parts
+            or relative_path.anchor
+            or PureWindowsPath(output_name).is_absolute()
+            or ".." in relative_path.parts
+            or "\\" in output_name
+            or "\0" in output_name
+        ):
+            raise ValueError("--output-name must be a relative folder path inside results/ without '..' components")
 
     checkpoint_path = checkpoint_path.resolve()
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
@@ -80,7 +92,7 @@ def main(argv=None) -> None:
     parser.add_argument("--checkpoint", type=Path, required=True, help="Path to a saved model checkpoint")
     parser.add_argument("--count", type=int, required=True, help="Number of levels to generate")
     parser.add_argument("--output-name",
-                        help="Folder name inside results/ (defaults to checkpoint stem and path hash)")
+                        help="Folder path relative to results/ (defaults to checkpoint stem and path hash)")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto")
     args = parser.parse_args(argv)
     if args.count < 1:

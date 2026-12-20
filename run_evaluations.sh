@@ -11,7 +11,8 @@ set -e
 
 LEVEL_COUNT=1000
 # List checkpoint paths relative to the repository root or as absolute paths.
-# Each results folder uses the checkpoint's filename without the .pt suffix.
+# Each results folder mirrors the checkpoint's path under selected-models/ without the .pt suffix.
+# Checkpoints outside selected-models/ use their filename without the .pt suffix.
 CHECKPOINTS=(
     "selected-models/rank-net/m3_sw_e33.pt"
     "selected-models/rank-net/m3_sw_sfk_e82.pt"
@@ -41,11 +42,15 @@ for index in "${!CHECKPOINTS[@]}"; do
     [[ -f "$checkpoint" && -r "$checkpoint" ]] || fail "Checkpoint is missing or unreadable: $checkpoint"
     filename=${checkpoint##*/}
     output_name=${filename%.pt}
+    checkpoint_dir=$(cd -- "$(dirname -- "$checkpoint")" >/dev/null && pwd)
+    case "$checkpoint_dir" in
+        */selected-models/*) output_name="${checkpoint_dir#*/selected-models/}/$output_name" ;;
+    esac
     case "$output_name" in
-        ""|.|..|*\\*) fail "Checkpoint filename cannot be used as a results folder name: $checkpoint" ;;
+        ""|.|..|*/.|*/..|*/|*\\*) fail "Checkpoint path cannot be used as a results folder path: $checkpoint" ;;
     esac
     for previous_name in "${output_names[@]}"; do
-        [[ "$output_name" != "$previous_name" ]] || fail "Duplicate output name '$output_name'. Use distinct checkpoint filenames."
+        [[ "$output_name" != "$previous_name" ]] || fail "Duplicate results folder path '$output_name'. Use distinct checkpoint paths."
     done
     output_names[index]=$output_name
 done

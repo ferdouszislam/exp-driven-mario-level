@@ -9,7 +9,7 @@ from hashlib import sha256
 import json
 import math
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from shutil import copyfile
 import sys
 import tempfile
@@ -64,9 +64,11 @@ def publish_split(staging: Path, output_root: Path, destinations: dict[str, Path
     try:
         fcntl.flock(directory_fd, fcntl.LOCK_EX)
         for view, destination in destinations.items():
-            for path in (destination.parent.parent, destination.parent, destination):
+            path = destination
+            while path != output_root:
                 if path.is_symlink():
                     raise ValueError(f"Cannot publish to a symbolic link: {path}")
+                path = path.parent
             if destination.exists():
                 manifest = destination / "samples.json"
                 if not manifest.is_file():
@@ -310,7 +312,7 @@ def parse_args(argv=None):
     parser.add_argument("--source-level-path", "--source", "--dataset", action="append", type=Path,
                         help="Source split or dataset root; repeat for multiple sources (default: all project splits)")
     parser.add_argument("--output-dir", type=Path, default=HERE / "results", help="Output root (default: generate-ranked/results)")
-    parser.add_argument("--output-name", help="Folder name for a single checkpoint within each results view")
+    parser.add_argument("--output-name", help="Folder path for a single checkpoint relative to each results view")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto")
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--seed", type=int, help="Base seed for latent draws (default: saved training seed)")
@@ -334,10 +336,17 @@ def parse_args(argv=None):
         parser.error("--learning-rate must be finite and positive")
     if args.seed is not None and not 0 <= args.seed < 2**32:
         parser.error("--seed must be in [0, 2**32 - 1]")
-    if args.output_name is not None and (
-        args.output_name in ("", ".", "..") or any(char in args.output_name for char in ("/", "\\", "\0"))
-    ):
-        parser.error("--output-name must be a single folder name")
+    if args.output_name is not None:
+        relative_path = Path(args.output_name)
+        if (
+            not relative_path.parts
+            or relative_path.anchor
+            or PureWindowsPath(args.output_name).is_absolute()
+            or ".." in relative_path.parts
+            or "\\" in args.output_name
+            or "\0" in args.output_name
+        ):
+            parser.error("--output-name must be a relative folder path within each results view without '..' components")
 
     try:
         if args.checkpoint:

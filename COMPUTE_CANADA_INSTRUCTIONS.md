@@ -242,9 +242,11 @@ CHECKPOINTS=(
 ```
 
 Use an absolute path on the cluster or a path relative to the cluster repository
-root. The job uses the exact filename with its trailing `.pt` removed for
-each result folder. For example, `m0_epoch_085.pt` saves results under
-`m0_epoch_085/`. Use distinct filenames for the checkpoints you plan to evaluate.
+root. The job preserves the path after `selected-models/` with the trailing
+`.pt` removed. For example, `selected-models/rank-net/m3_sw_e33.pt` saves
+results under `rank-net/m3_sw_e33/` in each stage's results directory.
+Checkpoints outside `selected-models/` use their filename without `.pt`,
+such as `m0_epoch_085/`. Each checkpoint must have a distinct results path.
 
 Ranked generation attempts one level per comparison in `train_set`,
 `validation_set`, and `test_set` using the repository's preprocessed dataset.

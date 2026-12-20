@@ -42,7 +42,7 @@ Use one checkpoint selection option, either `--checkpoint`,
 | `--device DEVICE` | `auto`, `cpu`, `cuda`, or `mps`. Default `auto` prefers CUDA, then MPS, then CPU. |
 | `--cpu-threads N` | PyTorch CPU thread count. Default `4`. |
 | `--output-dir DIR` | Results root. Default `generate-ranked/results/`. |
-| `--output-name NAME` | Set the checkpoint folder name in both output directories. Requires a single checkpoint. |
+| `--output-name NAME` | Set the checkpoint folder path relative to both output directories, such as `rank-net/m3_sw_e33`. Requires a single checkpoint. |
 
 If no candidate exceeds the threshold within the cap, the script reports
 the pair and the highest score found, then continues with the next pair.

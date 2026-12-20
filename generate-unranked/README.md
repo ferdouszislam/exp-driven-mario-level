@@ -17,7 +17,7 @@ For Python environment setup, see the [training guide](../model-training/concat-
 | --- | --- |
 | `--checkpoint PATH` | Required path to one model checkpoint. Use an absolute path or one relative to your current directory. |
 | `--count N` | Required positive number of levels to generate. |
-| `--output-name NAME` | Optional name for a single folder directly inside `results/`. |
+| `--output-name NAME` | Optional folder path relative to `results/`, such as `rank-net/m3_sw_e33`. |
 | `--device DEVICE` | Optional. Choose `cpu`, `cuda`, `mps`, or `auto`. The default, `auto`, selects the first available device in the order CUDA, MPS, CPU. |
 
 ## Output
