@@ -13,12 +13,12 @@ LEVEL_COUNT=1000
 # List checkpoint paths relative to the repository root or as absolute paths.
 # Each results folder uses the checkpoint's filename without the .pt suffix.
 CHECKPOINTS=(
-    "selected-models/m3_sw_e20.pt"
-    "selected-models/m3_sw_sfk_e79.pt"
-    "selected-models/m3_sw_slk_e121.pt"
-    "selected-models/m4_sw_e81.pt"
-    "selected-models/m4_sw_sfk_e80.pt"
-    "selected-models/m4_sw_slk_e120.pt"
+    "selected-models/rank-net/m3_sw_e33.pt"
+    "selected-models/rank-net/m3_sw_sfk_e82.pt"
+    "selected-models/rank-net/m3_sw_slk_e79.pt"
+    "selected-models/rank-net/m4_sw_e80.pt"
+    "selected-models/rank-net/m4_sw_sfk_e85.pt"
+    "selected-models/rank-net/m4_sw_slk_e77.pt"
 )
 
 fail() {
