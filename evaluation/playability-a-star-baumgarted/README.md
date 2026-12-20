@@ -40,8 +40,9 @@ From the repository root, run the chart script with the project Python environme
 .venv/bin/python evaluation/playability-a-star-baumgarted/train-val-test-analysis.py
 ```
 
-The script takes no arguments. It reads `overall.playability_percent` from the
-saved `summary.json` in each of `train_set/`, `validation_set/`, and `test_set/`.
-These folders can be directly under `results/<model-name>/` or inside its
-`generated-ranked/` folder. Each model with all three splits gets a bar chart at
-`results/<model-name>/train-val-test-analysis.png`.
+The script takes no arguments. It recursively searches `results/` and reads
+`overall.playability_percent` from the saved `summary.json` in each of
+`train_set/`, `validation_set/`, and `test_set/`. These folders can be directly
+under the model folder or inside its `generated-ranked/` folder. Each model
+with all three splits gets a bar chart in its model folder, for example
+`results/rank-net/<model-name>/train-val-test-analysis.png`.

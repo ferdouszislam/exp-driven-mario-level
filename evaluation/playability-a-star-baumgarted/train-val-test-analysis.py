@@ -31,4 +31,6 @@ if __name__ == "__main__":
         limits=(0, 100),
         value_format=".2f",
         load_metrics=load_metrics,
+        recursive=True,
+        split_wrapper="generated-ranked",
     ))

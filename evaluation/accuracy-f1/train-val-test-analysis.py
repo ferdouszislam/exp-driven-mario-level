@@ -40,4 +40,5 @@ if __name__ == "__main__":
         limits=(0, 1),
         value_format=".3f",
         load_metrics=load_metrics,
+        recursive=True,
     ))

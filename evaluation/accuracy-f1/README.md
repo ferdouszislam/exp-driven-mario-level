@@ -38,8 +38,9 @@ From the repository root, run the chart script with the project Python environme
 .venv/bin/python evaluation/accuracy-f1/train-val-test-analysis.py
 ```
 
-The script takes no arguments. It reads accuracy and F1 for all three splits from
-`results/<model-name>/summary.json`. It also accepts a `summary.json` for each
-split in `train_set/`, `validation_set/`, and `test_set/` under the model folder.
-Each model with all three splits gets a grouped bar chart at
-`results/<model-name>/train-val-test-analysis.png`.
+The script takes no arguments. It recursively searches `results/` for model
+folders containing a `summary.json` with accuracy and F1 for all three splits.
+It also accepts a `summary.json` for each split in `train_set/`,
+`validation_set/`, and `test_set/` under the model folder. Each model with all
+three splits gets a grouped bar chart in its own folder, for example
+`results/rank-net/<model-name>/train-val-test-analysis.png`.

@@ -25,10 +25,26 @@ def read_summary(path: Path) -> dict:
 
 
 def read_split_summaries(directory: Path) -> dict[str, dict] | None:
-    split_dirs = {split: directory / f"{split}_set" for split in SPLIT_NAMES}
-    if not all(path.is_dir() for path in split_dirs.values()):
+    summaries = {split: directory / f"{split}_set" / "summary.json" for split in SPLIT_NAMES}
+    if not all(path.is_file() for path in summaries.values()):
         return None
-    return {split: read_summary(path / "summary.json") for split, path in split_dirs.items()}
+    return {split: read_summary(path) for split, path in summaries.items()}
+
+
+def find_model_dirs(results_dir: Path, *, split_wrapper: str | None = None) -> list[Path]:
+    """Find each model directory containing a combined summary or split summaries."""
+    split_names = {f"{split}_set" for split in SPLIT_NAMES}
+    model_dirs = set()
+    for summary_path in results_dir.rglob("summary.json"):
+        if not summary_path.is_file():
+            continue
+        model_dir = summary_path.parent
+        if model_dir != results_dir and model_dir.name in split_names:
+            model_dir = model_dir.parent
+            if model_dir != results_dir and model_dir.name == split_wrapper:
+                model_dir = model_dir.parent
+        model_dirs.add(model_dir)
+    return sorted(model_dirs)
 
 
 def save_chart(
@@ -105,15 +121,20 @@ def run_analysis(
     value_format: str,
     load_metrics: Callable[[Path], SplitMetrics | None],
     reference_line: tuple[float, str] | None = None,
+    recursive: bool = False,
+    split_wrapper: str | None = None,
 ) -> int:
     failed = False
-    for model_dir in sorted(results_dir.iterdir()):
+    model_dirs = (find_model_dirs(results_dir, split_wrapper=split_wrapper) if recursive
+                  else sorted(results_dir.iterdir()))
+    for model_dir in model_dirs:
         if not model_dir.is_dir():
             continue
+        model_name = model_dir.relative_to(results_dir)
         try:
             scores = load_metrics(model_dir)
             if scores is None:
-                print(f"Skipped {model_dir.name} (requires train, validation, and test summaries)")
+                print(f"Skipped {model_name} (requires train, validation, and test summaries)")
                 continue
             output = save_chart(
                 model_dir,
@@ -127,7 +148,7 @@ def run_analysis(
             )
         except (OSError, KeyError, TypeError, ValueError) as error:
             failed = True
-            print(f"Error processing {model_dir.name}: {error}")
+            print(f"Error processing {model_name}: {error}")
         else:
             print(f"Saved {output}")
     return int(failed)

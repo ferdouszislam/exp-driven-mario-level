@@ -36,4 +36,6 @@ if __name__ == "__main__":
         value_format=".5f",
         load_metrics=load_metrics,
         reference_line=(FLAT_LEVEL_NOVELTY, f"Flat level ({FLAT_LEVEL_NOVELTY:.6f})"),
+        recursive=True,
+        split_wrapper="generated-ranked",
     ))
