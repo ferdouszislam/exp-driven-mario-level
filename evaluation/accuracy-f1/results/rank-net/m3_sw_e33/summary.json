@@ -1,0 +1,78 @@
+{
+  "checkpoint": "/scratch/ferdousz/exp-driven-mario-level/selected-models/rank-net/m3_sw_e33.pt",
+  "epoch": 33,
+  "architecture": "model_arch_3_crop16_softmax_weighted_rank_net",
+  "training_phase": "joint",
+  "dataset": "/scratch/ferdousz/exp-driven-mario-level/datasets/fun-study-dataset-analysis/preprocessed_dataset",
+  "device": "cuda",
+  "batch_size": 16,
+  "reporting_seed": 43,
+  "splits": {
+    "train": {
+      "comparisons": 232,
+      "accuracy": 0.9956896551724138,
+      "f1_score": 0.9956896551724138,
+      "f1_positive_label": 1,
+      "confusion_matrix": [
+        [
+          231,
+          1
+        ],
+        [
+          1,
+          231
+        ]
+      ],
+      "confusion_matrix_axes": "rows=true, columns=predicted; labels=[0,1]",
+      "class_support": {
+        "0": 232,
+        "1": 232
+      },
+      "ordered_examples": 464
+    },
+    "validation": {
+      "comparisons": 58,
+      "accuracy": 0.6379310344827587,
+      "f1_score": 0.6379310344827587,
+      "f1_positive_label": 1,
+      "confusion_matrix": [
+        [
+          37,
+          21
+        ],
+        [
+          21,
+          37
+        ]
+      ],
+      "confusion_matrix_axes": "rows=true, columns=predicted; labels=[0,1]",
+      "class_support": {
+        "0": 58,
+        "1": 58
+      },
+      "ordered_examples": 116
+    },
+    "test": {
+      "comparisons": 73,
+      "accuracy": 0.4520547945205479,
+      "f1_score": 0.4520547945205479,
+      "f1_positive_label": 1,
+      "confusion_matrix": [
+        [
+          33,
+          40
+        ],
+        [
+          40,
+          33
+        ]
+      ],
+      "confusion_matrix_axes": "rows=true, columns=predicted; labels=[0,1]",
+      "class_support": {
+        "0": 73,
+        "1": 73
+      },
+      "ordered_examples": 146
+    }
+  }
+}
